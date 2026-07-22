@@ -1,0 +1,55 @@
+﻿@model IEnumerable<SolarTrading.DTOs.InventoryReportDTO>
+
+@{
+    ViewData["Title"] = "Inventory Stock Report";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+    <h2 class="fw-semibold mb-4">Inventory Stock Report</h2>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body">
+            <table id="inventoryTable" class="table table-bordered table-hover w-100 text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th>Product</th>
+                        <th>Warehouse</th>
+                        <th>UOM</th>
+                        <th>Qty In</th>
+                        <th>Qty Out</th>
+                        <th>Available</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model)
+                    {
+                        <tr>
+                            <td>@row.ProductName</td>
+                            <td>@row.WarehouseName</td>
+                            <td>@row.UOM</td>
+                            <td>@row.QtyIn</td>
+                            <td>@row.QtyOut</td>
+                            <td>@row.Available</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            $('#inventoryTable').DataTable({
+                autoWidth: false,
+                pagingType: "simple_numbers",
+                pageLength: 10
+            });
+        });
+    </script>
+}

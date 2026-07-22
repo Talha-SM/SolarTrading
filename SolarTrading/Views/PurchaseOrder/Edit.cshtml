@@ -1,0 +1,377 @@
+﻿@model SolarTrading.DTOs.PurchaseOrderHeaderDTO
+
+@{
+    ViewData["Title"] = "Edit PO";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0" style="font-size:1.4rem;">
+            <i class="bi bi-pencil-square text-primary me-2"></i> Edit Purchase Order
+        </h2>
+
+        <div class="mb-4 text-center">
+            <!-- Truck button -->
+            <button type="button"
+                    id="createGRBtn"
+                    class="btn btn-outline-secondary"
+                    data-poid="@Model.POId"
+                    @* data-status="@Model.IsActive" *@
+            >
+                <i class="bi bi-truck"></i>
+                <i>Receipt</i>
+            </button>
+
+        </div>
+
+        <div class="d-flex gap-2">
+            <!-- Create Bill -->
+            <button type="button"
+                    id="createBillBtn"
+                    class="btn btn-outline-secondary"
+                    data-poid="@Model.POId"
+                    style="display: none;">
+                <!-- Initially hidden -->
+                Create Bill
+            </button>
+            <a class="btn btn-odoo px-4 py-2" asp-action="Index" asp-controller="PurchaseOrder">
+                Back
+            </a>
+            <button type="submit" form="poForm" class="btn btn-success px-4 py-2">Confirm</button>
+
+        </div>
+    </div>
+
+    <form asp-action="Edit" asp-route-id="@Model.POId" method="post" id="poForm">
+
+        <!-- PO Reference No (readonly) -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                @* <label class="form-label fw-bold text-dark">Reference No</label> *@
+                <input class="form-control fw-bold"
+                       style="font-size:1.3rem;"
+                       value="@Model.ReferenceNo"
+                       readonly />
+            </div>
+        </div>
+
+        <!-- Header -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <input type="hidden" asp-for="POId" value="@Model.POId" />
+                    <!-- RFQ -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">RFQ</label>
+                        <select id="rfqSelect" name="RFQId" class="form-select readonly-select"
+                                asp-items="@(new SelectList(ViewBag.RFQs, "RFQId", "ReferenceNo", Model.RFQId))">
+                            <option value="">-- Select RFQ --</option>
+                        </select>
+                    </div>
+
+                    <!-- Vendor -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Vendor<span class="text-danger">*</span></label>
+                        <select id="vendorSelect"
+                                asp-for="VendorId"
+                                class="form-select"
+                                asp-items="@(new SelectList(ViewBag.Vendors, "VendorId", "VendorName", Model.VendorId))">
+                        </select>
+                        <input type="hidden" asp-for="VendorId" value="@Model.VendorId" />
+                    </div>
+
+                    <!-- Confirmation Date -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Confirmation Date</label>
+                        <input asp-for="ConfirmationDate"
+                               type="date"
+                               class="form-control"
+                               value="@Model.ConfirmationDate.ToString("yyyy-MM-dd")" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Line Items -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">Line Items</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered m-0" id="poItemsTable">
+                    <thead style="background:#f3f0f5;">
+                        <tr class="text-center">
+                            <th style="width:40%">Product</th>
+                            <th style="width:15%">Quantity</th>
+                            <th style="width:20%">Unit Price</th>
+                            <th style="width:20%">Amount</th>
+                            <th style="width:5%">Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @for (int i = 0; i < Model.LineItems.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <select name="LineItems[@i].ProductId" class="form-select product-select">
+                                        @foreach (var p in ViewBag.Products)
+                                        {
+                                            <option value="@p.ProductId"
+                                                    selected="@(p.ProductId == Model.LineItems[i].ProductId)">
+                                                @p.ProductName
+                                            </option>
+                                        }
+                                    </select>
+                                    <input type="hidden" name="LineItems[@i].POId" value="@Model.POId" />
+
+                                </td>
+
+                                <td>
+                                    <input type="number" step="0.01"
+                                           name="LineItems[@i].Quantity"
+                                           class="form-control qty-input"
+                                           value="@Model.LineItems[i].Quantity" />
+                                </td>
+
+                                <td>
+                                    <input type="number" step="0.01"
+                                           name="LineItems[@i].UnitPrice"
+                                           class="form-control price-input"
+                                           value="@Model.LineItems[i].UnitPrice" />
+                                </td>
+
+                                <td>
+                                    <input type="number" step="0.01"
+                                           name="LineItems[@i].Amount"
+                                           class="form-control amount-input"
+                                           value="@Model.LineItems[i].Amount"
+                                           readonly />
+                                    <input type="hidden" name="LineItems[@i].Amount" value="@Model.LineItems[i].Amount" />
+                                </td>
+
+                                <td class="text-center">
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm remove-row">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card-footer bg-white">
+                <button type="button" class="btn btn-odoo px-4" id="addPoRow">
+                    <i class="bi bi-plus-circle me-2"></i>Add Item
+                </button>
+            </div>
+        </div>
+
+        <!-- Totals & Terms -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Terms & Conditions</label>
+                <textarea asp-for="TermsAndCondition" rows="4" class="form-control"></textarea>
+            </div>
+
+            <div class="col-md-4 text-end">
+                <label class="fw-bold mb-1">Total:</label>
+                <input asp-for="Total" id="poTotal" class="form-control fw-bold text-end" readonly />
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<!-- Hidden product template -->
+<select id="hiddenProducts" class="d-none">
+    @foreach (var p in ViewBag.Products)
+    {
+        <option value="@p.ProductId">@p.ProductName</option>
+    }
+</select>
+
+@section Styles {
+    <style>
+        .btn-odoo {
+            background-color: #875A7B;
+            color: white;
+            border-radius: 8px;
+        }
+
+        .po-status {
+            font-size: 0.85rem;
+        }
+
+        .status-step {
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: #e9ecef;
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+            .status-step.active {
+                background: #875A7B;
+                color: #fff;
+            }
+
+        .btn-odoo-receipt.disabled {
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .readonly-select {
+            background-color: #e9ecef; /* gray like readonly */
+            pointer-events: none; /* prevent dropdown click */
+        }
+
+    </style>
+}
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        var poRfqMap = JSON.parse(`@Html.Raw(ViewBag.RFQMap ?? "{}")`);
+
+        $(function() {
+            let rowIndex = @Model.LineItems.Count;
+
+        function addRow(productId, qty, price, amount, readonly = false) {
+            let options = $("#hiddenProducts").html();
+            let deleteBtn = readonly ? "" : `<button class="btn btn-danger btn-sm remove-row" type="button"><i class="bi bi-trash"></i></button>`;
+
+            // Add hidden inputs for ProductId and POId when readonly
+            let hiddenInputs = '';
+            if (readonly) {
+                hiddenInputs = `
+                    <input type="hidden" name="LineItems[${rowIndex}].ProductId" value="${productId}" />
+                    <input type="hidden" name="LineItems[${rowIndex}].POId" value="@Model.POId" />
+                `;
+            }
+
+            let row = `<tr>
+                <td>
+                    <select name="LineItems[${rowIndex}].ProductId" class="form-select product-select"${readonly ? " disabled" : ""}>
+                        ${options}
+                    </select>
+                    ${hiddenInputs}
+                </td>
+                <td><input type="number" step="0.01" name="LineItems[${rowIndex}].Quantity" class="form-control qty-input" value="${qty || 1}"${readonly ? " readonly" : ""} /></td>
+                <td><input type="number" step="0.01" name="LineItems[${rowIndex}].UnitPrice" class="form-control price-input" value="${price || 0}"${readonly ? " readonly" : ""} /></td>
+                <td>
+                    <input type="number" step="0.01" name="LineItems[${rowIndex}].Amount" class="form-control amount-input" value="${amount || 0}" readonly />
+                    <input type="hidden" name="LineItems[${rowIndex}].Amount" value="${amount || 0}" />
+                </td>
+                <td class="text-center">${deleteBtn}</td>
+            </tr>`;
+
+            $("#poItemsTable tbody").append(row);
+            if (productId) $("#poItemsTable tbody tr").last().find(".product-select").val(productId);
+            rowIndex++;
+            calculateTotal();
+        }
+
+
+            function calculateTotal() {
+                let total = 0;
+                $(".amount-input").each(function() { total += parseFloat($(this).val()) || 0; });
+                $("#poTotal").val(total.toFixed(2));
+            }
+
+            $("#addPoRow").click(() => addRow());
+
+            $(document).on("click", ".remove-row", function() {
+                $(this).closest("tr").remove();
+                calculateTotal();
+            });
+
+            $(document).on("input", ".qty-input, .price-input", function() {
+                let row = $(this).closest("tr");
+                let qty = parseFloat(row.find(".qty-input").val()) || 0;
+                let price = parseFloat(row.find(".price-input").val()) || 0;
+                let amt = (qty * price).toFixed(2);
+                row.find(".amount-input").val(amt);
+                row.find("input[type='hidden'][name$='Amount']").val(amt);
+                calculateTotal();
+            });
+
+            function setEditable(isEditable) {
+                $("#vendorSelect").prop("disabled", !isEditable).toggleClass("readonly-select", !isEditable);
+                $("input[name='ConfirmationDate']").prop("readonly", !isEditable);
+                $("#poItemsTable tbody tr").each(function() {
+                    $(this).find(".product-select").prop("disabled", !isEditable).toggleClass("readonly-select", !isEditable);
+                    $(this).find(".qty-input, .price-input").prop("readonly", !isEditable);
+                    $(this).find(".remove-row").toggle(isEditable);
+                });
+                $("#addPoRow").prop("disabled", !isEditable).toggleClass("disabled", !isEditable);
+            }
+
+            function applyRFQ(id) {
+                if(!id) {
+                    // Manual PO → editable
+                    setEditable(true);
+                } else {
+                    // RFQ PO → readonly
+                    let rfq = poRfqMap[id];
+                    if(!rfq) return;
+
+                    $("#vendorSelect").val(rfq.vendorId);
+                    $("input[name='ConfirmationDate']").val(rfq.orderDeadline);
+
+                    $("#poItemsTable tbody").empty();
+                    rowIndex = 0;
+                    rfq.lineItems.forEach(li => addRow(li.productId, li.quantity, li.unitPrice, li.amount, true));
+                    setEditable(false);
+                }
+                calculateTotal();
+            }
+
+            // RFQ change handler
+            $("#rfqSelect").on("change", function() {
+                applyRFQ($(this).val());
+            });
+
+            // Page load → check RFQ
+            applyRFQ($("#rfqSelect").val());
+
+                    $("#createGRBtn").on("click", function () {
+            var poId = $(this).data("poid");
+            window.location.href = '/GoodsReceipt/Create?poId=' + poId;
+        });
+
+        $(function() {
+            console.log("PO Edit JS loaded");
+            var poId = @Model.POId;
+
+            // Check GR status
+            $.get("/PurchaseOrder/GetByPO?poId="+ poId, function(gr) {
+                console.log("GR response:", gr);
+                if (gr && gr.status === "Done") {
+                    $("#createBillBtn").show();
+                    $("#createBillBtn").data("grid", gr.GRId);
+
+                    // Disable Confirm button
+                            $("button[type='submit'][form='poForm']").prop("disabled", true).addClass("disabled");
+                }
+                else {
+            // GR not done → Confirm stays enabled
+           $("button[type='submit'][form='poForm']").prop("disabled", true).addClass("disabled");
+        }
+            });
+
+            $("#createBillBtn").on("click", function () {
+                var poId = $(this).data("poid");
+                window.location.href = '/VendorBill/Create?poId=' + poId;
+            });
+        });
+
+
+
+
+
+        });
+    </script>
+
+}

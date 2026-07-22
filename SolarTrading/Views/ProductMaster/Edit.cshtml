@@ -1,0 +1,440 @@
+﻿@model SolarTrading.DTOs.ProductMasterDTO
+
+@{
+    ViewData["Title"] = "Edit Product";
+}
+
+<div class="odoo18-body">
+
+    <!-- Header -->
+    <div class="odoo18-header d-flex justify-content-between align-items-center mb-3 sticky-top bg-white shadow-sm px-3 py-2" style="z-index:20; top:0;">
+        <div>
+            <h5 class="fw-semibold mb-0">Products / Edit</h5>
+            <small class="text-muted">Update product information and inventory details</small>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center counter-box border px-3 py-1 rounded bg-light">
+                <i class="bi bi-box-arrow-in-down me-2 text-secondary"></i>
+                <span class="fw-semibold me-2">In:</span>
+                <input asp-for="In" class="form-control form-control-sm border-0 bg-light fw-bold text-dark text-center" readonly />
+            </div>
+
+            <div class="d-flex align-items-center counter-box border px-3 py-1 rounded bg-light">
+                <i class="bi bi-box-arrow-up me-2 text-secondary"></i>
+                <span class="fw-semibold me-2">Out:</span>
+                <input asp-for="Out" class="form-control form-control-sm border-0 bg-light fw-bold text-dark text-center" readonly />
+            </div>
+
+            <div class="d-flex align-items-center counter-box border px-3 py-1 rounded bg-light">
+                <i class="bi bi-box-arrow-up me-2 text-secondary"></i>
+                <span class="fw-semibold me-2">QuantityOnHand:</span>
+                <input asp-for="QuantityOnHand" class="form-control form-control-sm border-0 bg-light fw-bold text-dark text-center" readonly />
+            </div>
+
+            <button type="submit" form="productEditForm" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i> Update
+            </button>
+            <a asp-action="Index" asp-controller="ProductMaster" class="btn btn-outline-secondary">
+                <i class="bi bi-x-circle me-1"></i> Cancel
+            </a>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs odoo-tabs mb-3 sticky-top bg-white pt-2 pb-2 border-bottom shadow-sm" id="productTabs" style="top:70px; z-index:10;">
+        <li class="nav-item"><a class="nav-link active" data-tab="tab-details">Product Info</a></li>
+        <li class="nav-item"><a class="nav-link" data-tab="tab-pricing">Pricing</a></li>
+        <li class="nav-item"><a class="nav-link" data-tab="tab-inventory">Inventory</a></li>
+        <li class="nav-item"><a class="nav-link" data-tab="tab-options">Options</a></li>
+    </ul>
+
+    <form id="productEditForm" asp-action="Edit" asp-controller="ProductMaster" asp-route-id="@Model.ProductId" method="post">
+        <input type="hidden" asp-for="ProductId" />
+
+        <!-- Product Info -->
+        <section id="tab-details" class="tab-section mb-5">
+            <h6 class="fw-semibold mb-4 text-primary border-bottom pb-2">Product Information</h6>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <label asp-for="ProductName" class="form-label"></label>
+                    <input asp-for="ProductName" class="form-control" placeholder="Product Name" />
+                    <span asp-validation-for="ProductName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="ProductCategory" class="form-label"></label>
+
+                    <select asp-for="ProductCategory"
+                            class="form-select"
+                            id="ProductCategory">
+                        <option value="">Select Category</option>
+                        <option value="500 Watt">500 Watt</option>
+                        <option value="275 Watt">275 Watt</option>
+                        <option value="100 Watt">100 Watt</option>
+                        <option value="75 Watt">75 Watt</option>
+                    </select>
+
+                    <!-- 🔥 REQUIRED for disabled select -->
+                    <input type="hidden"
+                           asp-for="ProductCategory"
+                           id="ProductCategoryHidden" />
+
+                    <span asp-validation-for="ProductCategory" class="text-danger small"></span>
+                </div>
+
+
+                <div class="col-md-6">
+                    <label asp-for="ProductDescription" class="form-label"></label>
+                    <input asp-for="ProductDescription" class="form-control" placeholder="Description" />
+                    <span asp-validation-for="ProductDescription" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label d-block">Product Type</label>
+
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" asp-for="ProductType" value="Product">
+                        <label class="form-check-label">Product</label>
+                    </div>
+
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" asp-for="ProductType" value="Service">
+                        <label class="form-check-label">Service</label>
+                    </div>
+
+                    <span asp-validation-for="ProductType" class="text-danger small d-block"></span>
+
+                    <!-- 🔽 IsLandedCost EXACTLY ProductType ke niche -->
+                    <div id="landedCostWrapper" class="mt-3" style="display:none;">
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   asp-for="IsLandedCost"
+                                   id="isLandedCostCheckbox" />
+                            <label class="form-check-label fw-semibold" for="isLandedCostCheckbox">
+                                Is Landed Cost
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="col-md-6">
+                    <label asp-for="UOM" class="form-label"></label>
+                    <input asp-for="UOM" class="form-control" value="Pcs" readonly />
+                    <span asp-validation-for="UOM" class="text-danger small"></span>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Pricing -->
+        <section id="tab-pricing" class="tab-section mb-5">
+            <h6 class="fw-semibold mb-4 text-primary border-bottom pb-2">Pricing</h6>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <label asp-for="CostPrice" class="form-label"></label>
+                    <input asp-for="CostPrice" class="form-control" placeholder="Cost Price" />
+                    <span asp-validation-for="CostPrice" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SalePrice" class="form-label"></label>
+                    <input asp-for="SalePrice" class="form-control" placeholder="Sale Price" />
+                    <span asp-validation-for="SalePrice" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Currency" class="form-label"></label>
+                    <select asp-for="Currency" class="form-select">
+                        <option value="PKR">PKR</option>
+                        <option value="USD">USD</option>
+                    </select>
+                    <span asp-validation-for="Currency" class="text-danger small"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Inventory -->
+        <section id="tab-inventory" class="tab-section mb-5">
+            <h6 class="fw-semibold mb-4 text-primary border-bottom pb-2">Inventory</h6>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <label asp-for="ReorderLevel" class="form-label"></label>
+                    <input asp-for="ReorderLevel" class="form-control" placeholder="Reorder Level" id="ReorderLevel" />
+                    <span asp-validation-for="ReorderLevel" class="text-danger small"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Options -->
+        <section id="tab-options" class="tab-section mb-5">
+            <h6 class="fw-semibold mb-4 text-primary border-bottom pb-2">Product Options</h6>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold d-block">Can Be Purchased</label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="CanBePurchasedRadio" id="CanBePurchasedYes" value="true" onchange="updateOption('CanBePurchased', true)">
+                        <label class="form-check-label text-success fw-semibold" for="CanBePurchasedYes">Yes</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="CanBePurchasedRadio" id="CanBePurchasedNo" value="false" onchange="updateOption('CanBePurchased', false)">
+                        <label class="form-check-label text-danger fw-semibold" for="CanBePurchasedNo">No</label>
+                    </div>
+                    <input type="hidden" asp-for="CanBePurchased" id="CanBePurchased" />
+                </div>
+
+                <div class="col-md-6 mt-3">
+                    <label class="form-label fw-semibold d-block">Can Be Sold</label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="CanBeSoldRadio" id="CanBeSoldYes" value="true" onchange="updateOption('CanBeSold', true)">
+                        <label class="form-check-label text-success fw-semibold" for="CanBeSoldYes">Yes</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="CanBeSoldRadio" id="CanBeSoldNo" value="false" onchange="updateOption('CanBeSold', false)">
+                        <label class="form-check-label text-danger fw-semibold" for="CanBeSoldNo">No</label>
+                    </div>
+                    <input type="hidden" asp-for="CanBeSold" id="CanBeSold" />
+                </div>
+
+                <div class="col-md-12 mt-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" asp-for="IsActive" id="IsActiveCheckbox">
+                        <label class="form-check-label fw-semibold" for="IsActiveCheckbox">Active</label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </form>
+</div>
+
+@section Styles {
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+    <style>
+        html, body {
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background-color: #f5f6f8;
+            font-family: "Inter", "Poppins", sans-serif;
+        }
+
+        .odoo18-body {
+            padding: 25px 60px 60px 60px;
+        }
+
+        /* Sticky Header */
+        .odoo18-header {
+            background-color: #fff;
+            border-radius: 10px;
+            border: 1px solid #e1e1e1;
+            position: sticky;
+            top: 0;
+            z-index: 9999 !important;
+        }
+        /* Force all tab-section headers to Odoo purple */
+        .tab-section h6 {
+            color: #875A7B !important; /* Odoo purple */
+            border-color: #875A7B !important; /* For border-bottom */
+            font-weight: 600;
+        }
+
+
+        /* Tabs */
+        .odoo-tabs {
+            position: sticky;
+            top: 80px !important;
+            z-index: 9998 !important;
+            background-color: #fff;
+        }
+
+            .odoo-tabs .nav-link {
+                color: #875A7B; /* Odoo purple */
+                font-weight: 500;
+                cursor: pointer;
+                border: none;
+                transition: all 0.3s;
+            }
+
+                .odoo-tabs .nav-link:hover {
+                    color: #875A7B;
+                }
+
+                .odoo-tabs .nav-link.active {
+                    background-color: #875A7B;
+                    color: #fff;
+                    border-radius: 5px;
+                    font-weight: 600;
+                }
+
+        /* Tab sections */
+        section.tab-section {
+            background-color: #fff;
+            border-radius: 10px;
+            padding: 40px 45px;
+            border: 1px solid #e1e1e1;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            scroll-margin-top: 180px !important;
+        }
+
+            section.tab-section:hover {
+                box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            }
+
+        /* Section headings */
+        .tab-section h6.border-bottom.pb-2 {
+            color: #875A7B; /* Odoo purple */
+            border-color: #875A7B;
+        }
+
+        /* Update button */
+        button[type="submit"].btn-primary {
+            background-color: #875A7B;
+            border-color: #875A7B;
+        }
+
+            button[type="submit"].btn-primary:hover {
+                background-color: #6d4762; /* Odoo hover color */
+                border-color: #6d4762;
+            }
+
+        /* Input focus */
+        .form-control:focus {
+            border-color: #875A7B;
+            box-shadow: 0 0 0 0.2rem rgba(135, 90, 123, 0.25);
+        }
+
+        /* Remove dropdown caret */
+        .dropdown-toggle::after {
+            display: none !important;
+        }
+    </style>
+}
+                                                                                                                                                            
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const tabs = document.querySelectorAll('.odoo-tabs .nav-link');
+            const sections = document.querySelectorAll('.tab-section');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    document.getElementById(tab.dataset.tab).scrollIntoView({behavior:'smooth', block:'start'});
+                });
+            });
+
+            window.addEventListener('scroll', () => {
+                let currentSection = '';
+                sections.forEach(sec => {
+                    const rect = sec.getBoundingClientRect();
+                    if(rect.top <= 120 && rect.bottom >= 120) currentSection = sec.id;
+                });
+                tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.tab===currentSection));
+            });
+
+            const jsCanBePurchased = @(Model.CanBePurchased.ToString().ToLower());
+            const jsCanBeSold = @(Model.CanBeSold.ToString().ToLower());
+
+            document.getElementById('CanBePurchasedYes').checked = jsCanBePurchased;
+            document.getElementById('CanBePurchasedNo').checked = !jsCanBePurchased;
+            document.getElementById('CanBePurchased').value = jsCanBePurchased ? "true" : "false";
+
+            document.getElementById('CanBeSoldYes').checked = jsCanBeSold;
+            document.getElementById('CanBeSoldNo').checked = !jsCanBeSold;
+            document.getElementById('CanBeSold').value = jsCanBeSold ? "true" : "false";
+
+            // Status checkbox
+            document.getElementById('IsActiveCheckbox').checked = @(Model.IsActive ? "true" : "false");
+        });
+
+        function updateOption(field, value) {
+            if(field==='CanBePurchased'){
+                document.getElementById('CanBePurchasedYes').checked = value;
+                document.getElementById('CanBePurchasedNo').checked = !value;
+                document.getElementById('CanBePurchased').value = value ? "true" : "false";
+            } else if(field==='CanBeSold'){
+                document.getElementById('CanBeSoldYes').checked = value;
+                document.getElementById('CanBeSoldNo').checked = !value;
+                document.getElementById('CanBeSold').value = value ? "true" : "false";
+            }
+        }
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const productTypeRadios = document.querySelectorAll('input[name="ProductType"]');
+            const landedCostWrapper = document.getElementById('landedCostWrapper');
+            const landedCostCheckbox = document.getElementById('isLandedCostCheckbox');
+
+            function toggleLandedCost() {
+                const selectedType = document.querySelector('input[name="ProductType"]:checked');
+
+                if (selectedType && selectedType.value === "Service") {
+                    landedCostWrapper.style.display = 'block';
+                } else {
+                    landedCostWrapper.style.display = 'none';
+                    landedCostCheckbox.checked = false;
+                }
+            }
+
+            productTypeRadios.forEach(radio => {
+                radio.addEventListener('change', toggleLandedCost);
+            });
+
+            // Edit load safe
+            toggleLandedCost();
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const productTypeRadios = document.querySelectorAll('input[name="ProductType"]');
+            const category = document.getElementById("ProductCategory");
+            const categoryHidden = document.getElementById("ProductCategoryHidden");
+            const reorder = document.getElementById("ReorderLevel");
+
+            function toggleFields() {
+                const selected = document.querySelector('input[name="ProductType"]:checked');
+
+                if (selected && selected.value === "Service") {
+
+                    // 🔒 Product Category
+                    category.value = "";
+                    category.setAttribute("disabled", "disabled");
+                    category.classList.add("bg-light");
+
+                    // preserve binding
+                    categoryHidden.value = "";
+
+                    // 🔒 Reorder Level
+                    reorder.value = "";
+                    reorder.setAttribute("readonly", "readonly");
+                    reorder.classList.add("bg-light");
+                }
+                else {
+                    // 🔓 Product Category
+                    category.removeAttribute("disabled");
+                    category.classList.remove("bg-light");
+
+                    // 🔓 Reorder Level
+                    reorder.removeAttribute("readonly");
+                    reorder.classList.remove("bg-light");
+                }
+            }
+
+            productTypeRadios.forEach(r => r.addEventListener("change", toggleFields));
+
+            // 🔥 IMPORTANT: run on page load (Edit-safe)
+            toggleFields();
+        });
+    </script>
+
+}

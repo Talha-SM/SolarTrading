@@ -1,0 +1,344 @@
+﻿@model List<SolarTrading.Models.tblRequestForQuotationHeader>
+
+@{
+    ViewData["Title"] = "Request For Quotation";
+}
+
+<div class="container-fluid py-4" style="background-color: #f9f9f9; min-height: 100vh;">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0" style="font-size: 1.4rem;">
+            <i class="bi bi-card-list text-primary me-2"></i>
+            Request For Quotation
+        </h2>
+        <a class="btn btn-odoo px-4 py-2 shadow-sm"
+           asp-controller="RequestForQuotation" asp-action="Create">
+            <i class="bi bi-plus-circle me-2"></i> Add
+        </a>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+
+    <!-- Table -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body">
+            <table id="rfqTable" class="table table-hover align-middle w-100">
+                <thead class="table-odoo-header text-center">
+                    <tr>
+                        <th>ID</th>
+                        <th>Reference No</th>
+                        <th>Vendor</th>
+                        <th>Order Deadline</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody class="text-center">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var rfq in Model)
+                        {
+                            <tr id="row-@rfq.RFQId">
+                                <td>@rfq.RFQId</td>
+                                <td class="fw-semibold text-primary">@rfq.ReferenceNo</td>
+                                <td>
+                                    @if (rfq.VendorMaster != null)
+                                    {
+                                        @rfq.VendorMaster.VendorName
+                                    }
+                                    else
+                                    {
+                                        @:N/A
+                                    }
+                                </td>
+                                <td>@rfq.OrderDeadline.ToString("yyyy-MM-dd")</td>
+                                <td>@rfq.Total.ToString("N2")</td>
+                                <td>
+                                    @{
+                                        string statusText = rfq.IsActive switch
+                                        {
+                                            SolarTrading.Helpers.EStatus1.Active => "Active",
+                                            SolarTrading.Helpers.EStatus1.Remove => "Remove",
+                                            SolarTrading.Helpers.EStatus1.Posted => "Posted",
+                                            SolarTrading.Helpers.EStatus1.PurchaseOrder => "Purchase Order",
+                                            SolarTrading.Helpers.EStatus1.Done => "Done",
+                                            SolarTrading.Helpers.EStatus1.UnPaid => "UnPaid",
+                                            SolarTrading.Helpers.EStatus1.Paid => "Paid",
+                                            SolarTrading.Helpers.EStatus1.Draft => "Draft",
+                                            SolarTrading.Helpers.EStatus1.GoodReceipt => "Good Receipt",
+                                            SolarTrading.Helpers.EStatus1.Billed => "Billed",
+                                            SolarTrading.Helpers.EStatus1.Inactive => "Inactive",
+                                            SolarTrading.Helpers.EStatus1.Open => "Open",
+                                            SolarTrading.Helpers.EStatus1.Complete => "Complete",
+                                            _ => "Unknown"
+                                        };
+
+                                        string statusClass = rfq.IsActive switch
+                                        {
+                                            SolarTrading.Helpers.EStatus1.Active => "status-active",
+                                            SolarTrading.Helpers.EStatus1.Remove => "status-remove", // red
+                                            SolarTrading.Helpers.EStatus1.Posted => "status-posted",
+                                            SolarTrading.Helpers.EStatus1.PurchaseOrder => "status-po",
+                                            SolarTrading.Helpers.EStatus1.Done => "status-done",
+                                            SolarTrading.Helpers.EStatus1.UnPaid => "status-unpaid",
+                                            SolarTrading.Helpers.EStatus1.Paid => "status-paid",
+                                            SolarTrading.Helpers.EStatus1.Draft => "status-draft",
+                                            SolarTrading.Helpers.EStatus1.GoodReceipt => "status-goodreceipt",
+                                            SolarTrading.Helpers.EStatus1.Billed => "status-billed",
+                                            SolarTrading.Helpers.EStatus1.Inactive => "status-inactive",
+                                            SolarTrading.Helpers.EStatus1.Open => "status-open",
+                                            SolarTrading.Helpers.EStatus1.Complete => "status-complete",
+                                            _ => "status-default"
+                                        };
+                                    }
+                                    <span class="@statusClass fw-bold px-2 py-1 rounded-pill">
+                                        @statusText
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <a class="btn btn-sm btn-outline-primary fw-semibold"
+                                       asp-controller="RequestForQuotation"
+                                       asp-action="Edit"
+                                       asp-route-id="@rfq.RFQId">
+                                        <i class="bi bi-pencil-square me-1"></i> Edit
+                                    </a>
+                                </td>
+                            </tr>
+
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No RFQs found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+
+    <style>
+        .btn-odoo {
+            background-color: #875A7B;
+            color: white !important;
+            border-radius: 10px;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+            .btn-odoo:hover {
+                background-color: #6d4762;
+                transform: translateY(-2px);
+            }
+
+        .table-odoo-header th {
+            background-color: #f3f0f5;
+            color: #4a4a4a;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .odoo-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+        }
+
+            .odoo-switch input {
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }
+
+        .odoo-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #ddd;
+            border-radius: 34px;
+            transition: 0.4s;
+        }
+
+            .odoo-slider:before {
+                content: "";
+                position: absolute;
+                height: 20px;
+                width: 20px;
+                left: 3px;
+                bottom: 3px;
+                background-color: white;
+                border-radius: 50%;
+                transition: 0.4s;
+            }
+
+        .odoo-switch input:checked + .odoo-slider {
+            background-color: #875A7B;
+        }
+
+            .odoo-switch input:checked + .odoo-slider:before {
+                transform: translateX(24px);
+            }
+
+
+        .status-active {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .status-remove {
+            background-color: #dc3545;
+            color: white;
+        }
+        /* red */
+        .status-posted {
+            background-color: #6610f2;
+            color: white;
+        }
+
+        .status-po {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .status-done {
+            background-color: #198754;
+            color: white;
+        }
+
+        .status-unpaid {
+            background-color: #fd7e14;
+            color: white;
+        }
+
+        .status-paid {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .status-draft {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .status-goodreceipt {
+            background-color: #20c997;
+            color: white;
+        }
+
+        .status-billed {
+            background-color: #6f42c1;
+            color: white;
+        }
+
+        .status-inactive {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .status-open {
+            background-color: #ffc107;
+            color: black;
+        }
+
+        .status-complete {
+            background-color: #198754;
+            color: white;
+        }
+
+        .status-default {
+            background-color: #495057;
+            color: white;
+        }
+
+        /* Optional: badge styling */
+        td span {
+            display: inline-block;
+            min-width: 90px;
+            text-align: center;
+            padding: 5px 12px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+    </style>
+}
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        $(document).ready(function () {
+            $('#rfqTable').DataTable({
+                autoWidth: false,
+                pagingType: "simple_numbers",
+                lengthMenu: [[5, 10, 25, 50], [5, 10, 25, 50]],
+                pageLength: 10,
+                language: { search: "🔍", searchPlaceholder: "Search RFQs...", lengthMenu: "Show MENU entries", paginate: { previous: "Prev", next: "Next" } },
+                columnDefs: [{ orderable: false, targets: [5, 6] }]
+            });
+
+            $('.status-toggle').change(function () {
+                var checkbox = $(this);
+                var id = checkbox.data('id');
+                var isActive = checkbox.is(':checked');
+                var actionText = isActive ? "activate" : "deactivate";
+
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: `You want to ${actionText} this RFQ.`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#875A7B',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Yes, proceed'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '/RequestForQuotation/ToggleStatus',
+                            type: 'POST',
+                            data: { id: id, isActive: isActive },
+                            success: function (response) {
+                                if (response.success) {
+                                    Swal.fire({ title: 'Success!', text: 'RFQ status updated successfully.', icon: 'success', timer: 1500, showConfirmButton: false });
+                                } else {
+                                    Swal.fire('Error!', response.message || 'Update failed.', 'error');
+                                    checkbox.prop('checked', !isActive);
+                                }
+                            },
+                            error: function () {
+                                Swal.fire('Error!', 'Something went wrong.', 'error');
+                                checkbox.prop('checked', !isActive);
+                            }
+                        });
+                    } else { checkbox.prop('checked', !isActive); }
+                });
+            });
+        });
+    </script>
+}

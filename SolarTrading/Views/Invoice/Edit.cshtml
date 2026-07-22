@@ -1,0 +1,212 @@
+﻿@model SolarTrading.DTOs.InvoiceDTO
+
+@{
+    ViewData["Title"] = "Edit Invoice";
+    // Determine if BillDate is editable
+    bool isEditable = Model.IsActive == SolarTrading.Helpers.EStatus1.UnPaid;
+}
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+
+    <div class="ribbon-wrapper">
+        <div class="ribbon @(Model.IsPaid ? "ribbon-paid" : "ribbon-inpayment")">
+            @(Model.IsPaid ? "Paid" : "In Payment")
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0">
+            <i class="bi bi-pencil-square text-primary me-2"></i> Edit Invoice
+        </h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4 py-2" asp-action="Index" asp-controller="Invoice">Back</a>
+            <button type="submit" form="invoiceForm" class="btn btn-success px-4 py-2" @(isEditable ? "" : "disabled")>Update</button>
+        </div>
+    </div>
+
+    <form asp-action="Edit" method="post" id="invoiceForm">
+        <input type="hidden" asp-for="InvId" />
+
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <!-- Sales Order -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Sales Order</label>
+                        <select id="soSelect" class="form-select" readonly style="pointer-events:none;">
+                            <option value="">-- Select SO --</option>
+
+                            @foreach (var so in ViewBag.SalesOrders)
+                            {
+                                if (so.SOId == Model.SOId)
+                                {
+                                    <option value="@so.SOId" data-customer="@so.CustomerName" selected>
+                                        @so.ReferenceNo
+                                    </option>
+                                }
+                                else
+                                {
+                                    <option value="@so.SOId" data-customer="@so.CustomerName">
+                                        @so.ReferenceNo
+                                    </option>
+                                }
+                            }
+                        </select>
+
+                        <input type="hidden" asp-for="SOId" />
+                    </div>
+
+                    <!-- Customer -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Customer</label>
+                        <input type="text" id="customerName" class="form-control" value="@Model.CustomerId" readonly />
+                        <input type="hidden" asp-for="CustomerId" />
+                    </div>
+
+                    <!-- Invoice Date -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Invoice Date</label>
+                        @if (isEditable)
+                        {
+                            <input asp-for="InvoiceDate" type="date" class="form-control" />
+                        }
+                        else
+                        {
+                            <input asp-for="InvoiceDate" type="date" class="form-control" readonly />
+                        }
+                        <span class="text-danger" asp-validation-for="InvoiceDate"></span>
+                    </div>
+
+                    <!-- Delivery Date -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Delivery Date</label>
+                        <input asp-for="DeliveryDate" type="date" class="form-control" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Line Items -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">Invoice Line Items</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered m-0" id="itemsTable">
+                    <thead style="background:#f3f0f5;">
+                        <tr class="text-center">
+                            <th style="width:40%">Product</th>
+                            <th style="width:15%">Qty</th>
+                            <th style="width:20%">Unit Price</th>
+                            <th style="width:20%">Amount</th>
+                            <th style="width:5%"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemBody">
+                        @for(int i=0;i<Model.LineItems.Count;i++)
+                        {
+                            <tr>
+                                <td>
+                                    <select class="form-select no-edit">
+                                        @foreach (var p in ViewBag.Products)
+                                        {
+                                            <option value="@p.ProductId"
+                                                    selected="@(p.ProductId == Model.LineItems[i].ProductId)">
+                                                @p.ProductName
+                                            </option>
+                                        }
+                                    </select>
+                                    <!-- Hidden input posts correct value -->
+                                    <input type="hidden" name="LineItems[@i].ProductId" value="@Model.LineItems[i].ProductId" />
+                                </td>
+
+
+                                <td>
+                                    <input asp-for="LineItems[i].Quantity"
+                                           class="form-control"
+                                           readonly />
+                                </td>
+
+                                <td>
+                                    <input asp-for="LineItems[i].UnitPrice"
+                                           class="form-control"
+                                           readonly />
+                                </td>
+
+                                <td>
+                                    <input asp-for="LineItems[i].Amount"
+                                           class="form-control"
+                                           readonly />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- Total -->
+        <div class="row mb-4">
+            <div class="col-md-4 offset-md-8 text-end">
+                <label class="fw-bold mb-1">Total:</label>
+                <input asp-for="Total" class="form-control fw-bold text-end" readonly />
+            </div>
+        </div>
+    </form>
+</div>
+
+
+@section Styles {
+    <style>
+        .no-edit {
+            pointer-events: none;
+            background-color: #e9ecef;
+        }
+
+        .ribbon-wrapper {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 180px;
+            height: 180px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .ribbon {
+            font: bold 1.35rem sans-serif;
+            color: #fff;
+            text-align: center;
+            line-height: 50px;
+            transform: rotate(45deg);
+            width: 300px;
+            position: absolute;
+            top: 40px;
+            right: -100px;
+            box-shadow: 0 3px 10px -5px rgba(0,0,0,0.3);
+        }
+
+        .ribbon-inpayment {
+            background-color: #ff7f0f; /* orange */
+        }
+
+        .ribbon-paid {
+            background-color: #28a745; /* green */
+        }
+
+    </style>
+}
+
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        // Prefill customer name on page load
+        $(document).ready(function() {
+            const selected = $("#soSelect")[0].selectedOptions[0];
+            if (selected) {
+                $("#customerName").val(selected.dataset.customer || '');
+            }
+        });
+    </script>
+
+}

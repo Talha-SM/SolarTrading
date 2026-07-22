@@ -1,0 +1,73 @@
+﻿@using Microsoft.AspNetCore.Http
+
+<div class="container mt-5" style="max-width:420px;">
+
+    <!-- LOGIN -->
+    <form id="loginForm" class="card p-4 shadow-sm">
+        <h5 class="mb-3 text-center">Login</h5>
+
+        <input name="Email" class="form-control mb-2" placeholder="Email" required />
+        <input name="Password" type="password" class="form-control mb-3" placeholder="Password" required />
+
+        <button class="btn btn-primary w-100 mb-2">Login</button>
+
+        <div class="text-center">
+            <small>
+                Don’t have an account? <a href="javascript:void(0)" id="showSignup">Sign up</a>
+            </small>
+        </div>
+    </form>
+
+    <!-- SIGNUP -->
+    <form id="signupForm" class="card p-4 shadow-sm d-none mt-3">
+        <h5 class="mb-3 text-center">Create Account</h5>
+
+        <input name="FullName" class="form-control mb-2" placeholder="Full Name" required />
+        <input name="Email" class="form-control mb-2" placeholder="Email" required />
+        <input name="Password" type="password" class="form-control mb-3" placeholder="Password" required />
+
+        <button class="btn btn-success w-100 mb-2">Sign Up</button>
+
+        <div class="text-center">
+            <small>
+                Already have an account? <a href="javascript:void(0)" id="showLogin">Login</a>
+            </small>
+        </div>
+    </form>
+
+</div>
+
+@section Scripts {
+    <script>
+        // Toggle forms
+        $('#showSignup').click(function () {
+            $('#loginForm').addClass('d-none');
+            $('#signupForm').removeClass('d-none');
+        });
+
+        $('#showLogin').click(function () {
+            $('#signupForm').addClass('d-none');
+            $('#loginForm').removeClass('d-none');
+        });
+
+        // Login
+        $('#loginForm').submit(function (e) {
+            e.preventDefault();
+            $.post('/Auth/Login', $(this).serialize(), function (res) {
+                if (res.success) location.reload();
+                else alert(res.message);
+            });
+        });
+
+        // Signup
+        $('#signupForm').submit(function (e) {
+            e.preventDefault();
+            $.post('/Auth/Signup', $(this).serialize(), function (res) {
+                alert(res.message);
+                if (res.success) {
+                    $('#showLogin').click();
+                }
+            });
+        });
+    </script>
+}

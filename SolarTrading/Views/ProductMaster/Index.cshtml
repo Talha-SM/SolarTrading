@@ -1,0 +1,298 @@
+﻿@model List<SolarTrading.Models.tblProductMaster>
+
+@{
+    ViewData["Title"] = "Product Master";
+}
+
+<div class="container-fluid py-4" style="background-color: #f9f9f9; min-height: 100vh;">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0" style="font-size: 1.4rem;">
+            <i class="bi bi-box-seam text-primary me-2"></i> Product Master
+        </h2>
+        <a class="btn btn-odoo px-4 py-2 shadow-sm"
+           asp-controller="ProductMaster" asp-action="Create">
+            <i class="bi bi-plus-circle me-2"></i> Add
+        </a>
+    </div>
+
+    <!-- Table -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body">
+            <table id="productTable" class="table table-hover align-middle nowrap" style="width:auto;">
+                <thead class="table-odoo-header text-center">
+                    <tr>
+                        <th>ID</th>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        @* <th>In</th>
+                        <th>Out</th>
+                        <th>Qty On Hand</th>
+                        <th>Reorder Level</th> *@
+                        <th>UOM</th>
+                        @* <th>Cost Price</th>
+                        <th>Sale Price</th> *@
+                        <th>Currency</th>
+                        <th>Can Be Purchased</th>
+                        <th>Can Be Sold</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody class="text-center">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var product in Model)
+                        {
+                            <tr id="row-@product.ProductId">
+                                <td>@product.ProductId</td>
+                                <td class="fw-semibold text-primary">@product.ProductCode</td>
+                                <td>@product.ProductName</td>
+                                <td>@product.ProductDescription</td>
+                                <td>@product.ProductType</td>
+                                <td>@product.ProductCategory</td>
+                              @*   <td>@product.In</td>
+                                <td>@product.Out</td>
+                                <td>@product.QuantityOnHand</td>
+                                <td>@product.ReorderLevel</td> *@
+                                <td>@product.UOM</td>
+                             @*    <td>@product.CostPrice?.ToString("N2")</td>
+                                <td>@product.SalePrice?.ToString("N2")</td> *@
+                                <td>@product.Currency</td>
+                                <td>@(product.CanBePurchased ? "✅ Yes" : "❌ No")</td>
+                                <td>@(product.CanBeSold ? "✅ Yes" : "❌ No")</td>
+                                <td>
+                                    @{
+                                        string statusText = product.IsActive switch
+                                        {
+                                            SolarTrading.Helpers.EStatus1.Active => "Active",
+                                            SolarTrading.Helpers.EStatus1.Remove => "Remove",
+                                            SolarTrading.Helpers.EStatus1.Posted => "Posted",
+                                            SolarTrading.Helpers.EStatus1.PurchaseOrder => "Purchase Order",
+                                            SolarTrading.Helpers.EStatus1.Done => "Done",
+                                            SolarTrading.Helpers.EStatus1.UnPaid => "UnPaid",
+                                            SolarTrading.Helpers.EStatus1.Paid => "Paid",
+                                            SolarTrading.Helpers.EStatus1.Draft => "Draft",
+                                            SolarTrading.Helpers.EStatus1.GoodReceipt => "Good Receipt",
+                                            SolarTrading.Helpers.EStatus1.Billed => "Billed",
+                                            SolarTrading.Helpers.EStatus1.Inactive => "Inactive",
+                                            SolarTrading.Helpers.EStatus1.Open => "Open",
+                                            SolarTrading.Helpers.EStatus1.Complete => "Complete",
+                                            _ => "Unknown"
+                                        };
+
+                                        string statusClass = product.IsActive switch
+                                        {
+                                            SolarTrading.Helpers.EStatus1.Active => "status-active",
+                                            SolarTrading.Helpers.EStatus1.Remove => "status-remove", // red
+                                            SolarTrading.Helpers.EStatus1.Posted => "status-posted",
+                                            SolarTrading.Helpers.EStatus1.PurchaseOrder => "status-po",
+                                            SolarTrading.Helpers.EStatus1.Done => "status-done",
+                                            SolarTrading.Helpers.EStatus1.UnPaid => "status-unpaid",
+                                            SolarTrading.Helpers.EStatus1.Paid => "status-paid",
+                                            SolarTrading.Helpers.EStatus1.Draft => "status-draft",
+                                            SolarTrading.Helpers.EStatus1.GoodReceipt => "status-goodreceipt",
+                                            SolarTrading.Helpers.EStatus1.Billed => "status-billed",
+                                            SolarTrading.Helpers.EStatus1.Inactive => "status-inactive",
+                                            SolarTrading.Helpers.EStatus1.Open => "status-open",
+                                            SolarTrading.Helpers.EStatus1.Complete => "status-complete",
+                                            _ => "status-default"
+                                        };
+                                    }
+                                    <span class="@statusClass fw-bold px-2 py-1 rounded-pill">
+                                        @statusText
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <a class="btn btn-sm btn-outline-primary fw-semibold"
+                                           asp-controller="ProductMaster"
+                                           asp-action="Edit"
+                                           asp-route-id="@product.ProductId">
+                                            <i class="bi bi-pencil-square me-1"></i> Edit
+                                        </a>
+                                    </div>
+                                </td>
+
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="20" class="text-center text-muted py-4">
+                                No products found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+    <link href="https://cdn.datatables.net/fixedcolumns/4.3.2/css/fixedColumns.bootstrap5.min.css" rel="stylesheet" />
+
+    <style>
+        body {
+            font-family: 'Inter', 'Poppins', sans-serif;
+            background-color: #f9f9f9;
+            color: #444;
+        }
+
+        .btn-odoo {
+            background-color: #875A7B;
+            color: white !important;
+            border-radius: 5px;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+            .btn-odoo:hover {
+                background-color: #6d4762;
+                transform: translateY(-1px);
+            }
+
+
+        .table-odoo-header th {
+            background-color: #f3f0f5;
+            color: #4a4a4a;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-bottom: 2px solid #ddd;
+            white-space: nowrap;
+        }
+
+        /* Optimize spacing */
+        #productTable th, #productTable td {
+            white-space: nowrap;
+            padding: 0.5rem 0.75rem;
+        }
+
+        /* Ensure fixed columns do not overlap */
+        div.dataTables_wrapper {
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .status-active {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .status-remove {
+            background-color: #dc3545;
+            color: white;
+        }
+        /* red */
+        .status-posted {
+            background-color: #6610f2;
+            color: white;
+        }
+
+        .status-po {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .status-done {
+            background-color: #198754;
+            color: white;
+        }
+
+        .status-unpaid {
+            background-color: #fd7e14;
+            color: white;
+        }
+
+        .status-paid {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .status-draft {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .status-goodreceipt {
+            background-color: #20c997;
+            color: white;
+        }
+
+        .status-billed {
+            background-color: #6f42c1;
+            color: white;
+        }
+
+        .status-inactive {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .status-open {
+            background-color: #ffc107;
+            color: black;
+        }
+
+        .status-complete {
+            background-color: #198754;
+            color: white;
+        }
+
+        .status-default {
+            background-color: #495057;
+            color: white;
+        }
+
+        /* Optional: badge styling */
+        td span {
+            display: inline-block;
+            min-width: 90px;
+            text-align: center;
+            padding: 5px 12px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+    </style>
+}
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.datatables.net/fixedcolumns/4.3.2/js/dataTables.fixedColumns.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+                $(document).ready(function () {
+            var table = $('#productTable').DataTable({
+                scrollX: true,              // horizontal scroll
+                autoWidth: false,
+                fixedColumns: { leftColumns: 3 }, // freeze first 3 columns
+                pagingType: "simple_numbers",
+                pageLength: 10,
+                lengthMenu: [[5,10,25,50],[5,10,25,50]],
+                // Removed the delete action column target
+                // columnDefs: [ { orderable: false, targets: [19] } ],
+                language: {
+                    search: "🔍", searchPlaceholder: "Search Products...",
+                    lengthMenu: "Show MENU entries",
+                    paginate: { previous: "Prev", next: "Next" }
+                },
+                responsive: false // disable responsive for fixed columns
+            });
+        });
+
+    </script>
+}

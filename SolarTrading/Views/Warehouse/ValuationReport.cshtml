@@ -1,0 +1,55 @@
+﻿@model IEnumerable<SolarTrading.DTOs.ValuationReportDTO>
+
+@{
+    ViewData["Title"] = "Valuation Report";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+    <h2 class="fw-semibold mb-4">Valuation Report</h2>
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body">
+            <table id="valuationTable" class="table table-bordered table-hover w-100 text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th>GR ID</th>
+                        <th>Product</th>
+                        <th>Warehouse</th>
+                        <th>Qty</th>
+                        <th>UOM</th>
+                        <th>Unit Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model)
+                    {
+                        <tr>
+                            <td>@row.GRId</td>
+                            <td>@row.ProductName</td>
+                            <td>@row.WarehouseName</td>
+                            <td>@(row.IsLandedCost ? "-" : row.Qty.ToString("0.##"))</td>
+                            <td>@(row.IsLandedCost ? "-" : row.UOM)</td>
+                            <td>@(row.IsLandedCost ? "-" : (row.UnitPrice?.ToString("0.##") ?? "-"))</td>
+                            <td>@row.Total.ToString("0.##")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('#valuationTable').DataTable({
+                autoWidth: false,
+                pagingType: "simple_numbers",
+                pageLength: 10
+            });
+        });
+    </script>
+}

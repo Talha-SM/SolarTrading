@@ -1,0 +1,266 @@
+﻿@model SolarTrading.DTOs.InvoiceDTO
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0">
+            <i class="bi bi-file-earmark-plus text-primary me-2"></i> Create Invoice
+        </h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4 py-2" asp-action="Index" asp-controller="Invoice">Back</a>
+            <button type="submit" form="invoiceForm" class="btn btn-success px-4 py-2">Save</button>
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post" id="invoiceForm">
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <!-- Sales Order -->
+                    <div class="col-md-4 position-relative">
+                        <label class="form-label fw-semibold">Sales Order</label>
+                        <select id="SOSelect" class="form-select" name="SOId">
+                            <option value="">-- Select SO --</option>
+                            @foreach (var so in ViewBag.SalesOrders ?? new List<dynamic>())
+                            {
+                                <option value="@so.SOId">@so.ReferenceNo</option>
+                            }
+                        </select>
+                        <span asp-validation-for="SOId" class="text-danger"></span>
+                        <input type="hidden" id="SOHidden" name="SOId" />
+                        <!-- ❌ CLEAR BUTTON -->
+                        <button type="button"
+                                id="clearSO"
+                                class="btn btn-sm btn-light position-absolute end-0 me-2"
+                                style="top:72%; transform: translateY(-50%); display:none;">
+                            ✖
+                        </button>
+                    </div>
+
+                    <!-- Customer -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Customer<span class="text-danger">*</span></label>
+                        <select id="CustomerSelect" class="form-select readonly-select">
+                            <option value="">-- Select Customer --</option>
+                            @foreach (var c in ViewBag.Customers ?? new List<dynamic>())
+                            {
+                                <option value="@c.CustomerId">@c.CustomerName</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CustomerId" class="text-danger"></span>
+
+                        <input type="hidden" id="CustomerHidden" name="CustomerId" />
+                    </div>
+
+                    <!-- Invoice Date -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Invoice Date</label>
+                        <input asp-for="InvoiceDate" type="date" class="form-control" value="@(Model.InvoiceDate == DateTime.MinValue ? "" : Model.InvoiceDate.ToString("yyyy-MM-dd"))" />
+                        <span asp-validation-for="InvoiceDate" class="text-danger"></span>
+                    </div>
+
+                    <!-- Delivery Date -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Delivery Date</label>
+                        <input asp-for="DeliveryDate" type="date" class="form-control" value="@(Model.DeliveryDate == DateTime.MinValue ? "" : Model.DeliveryDate.ToString("yyyy-MM-dd"))" />
+                        <span asp-validation-for="DeliveryDate" class="text-danger"></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Line Items -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">Invoice Line Items</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered m-0" id="itemsTable">
+                    <thead style="background:#f3f0f5;">
+                        <tr class="text-center">
+                            <th style="width:40%">Product</th>
+                            <th style="width:15%">Qty</th>
+                            <th style="width:20%">Unit Price</th>
+                            <th style="width:20%">Amount</th>
+                            <th style="width:5%"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemBody"></tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white">
+                <button type="button" class="btn btn-odoo px-4" id="addItemBtn">Add Item</button>
+            </div>
+        </div>
+
+        <!-- Total -->
+        <div class="row mb-4">
+            <div class="col-md-4 offset-md-8 text-end">
+                <label class="fw-bold mb-1">Total:</label>
+                <input asp-for="Total" class="form-control fw-bold text-end" readonly />
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Hidden product dropdown -->
+<select id="hiddenProducts" class="d-none">
+    @foreach (var p in ViewBag.Products ?? new List<dynamic>())
+    {
+        <option value="@p.ProductId">@p.ProductName</option>
+    }
+</select>
+
+@section Styles {
+    <style>
+        .readonly-select, .no-edit {
+            pointer-events: none;
+            background-color: #e9ecef;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(function() {
+
+            var soMap = @Html.Raw(ViewBag.POMap ?? "{}");
+            let rowIndex = 0;
+
+        function addRow(productId, qty, price, readonly) {
+
+            var opts = $("#hiddenProducts").html();
+
+            var row = `<tr id="row-${rowIndex}">
+                <td>
+                    <select class="form-select readonly-select"
+                        name="LineItems[${rowIndex}].ProductId">
+                        ${opts}
+                    </select>
+                </td>
+                <td>
+                    <input type="number"
+                        class="form-control"
+                        name="LineItems[${rowIndex}].Quantity"
+                        value="${qty}" readonly />
+                </td>
+                <td>
+                    <input type="number"
+                        class="form-control"
+                        name="LineItems[${rowIndex}].UnitPrice"
+                        value="${price}" readonly />
+                </td>
+                <td>
+                    <input type="number"
+                        class="form-control amount text-end"
+                        name="LineItems[${rowIndex}].Amount"
+                        value="${(qty * price).toFixed(2)}"
+                        readonly />
+                </td>
+                <td></td>
+            </tr>`;
+
+            $("#itemBody").append(row);
+            $(`[name="LineItems[${rowIndex}].ProductId"]`).val(productId);
+
+            rowIndex++;
+            calcTotal();
+        }
+
+
+            window.calcRow = function(i) {
+                let qty = parseFloat($(`[name="LineItems[${i}].Quantity"]`).val()||0);
+                let price = parseFloat($(`[name="LineItems[${i}].UnitPrice"]`).val()||0);
+                $(`[name="LineItems[${i}].Amount"]`).val((qty*price).toFixed(2));
+                calcTotal();
+            }
+
+            function removeRow(i){ $(`#row-${i}`).remove(); calcTotal(); }
+            function calcTotal(){ let total=0; $(".amount").each(function(){ total+=parseFloat($(this).val()||0); }); $("[name='Total']").val(total.toFixed(2)); }
+
+            // Manual Mode
+        function manualMode() {
+            lastSO = "";
+            $("#SOSelect").prop("disabled", false).removeClass("readonly-select").val("");
+            $("#CustomerSelect").prop("disabled", false).removeClass("no-edit").val("");
+            $("#SOHidden, #CustomerHidden").val("");
+            $("#itemBody").empty();
+            rowIndex = 0;
+            $("#addItemBtn").show();
+        }
+
+            // $('<button type="button" class="btn btn-outline-secondary ms-2">Manual Entry</button>')
+            //     .insertAfter("#invoiceForm button[type=submit]").click(manualMode);
+
+            // SO change
+        let lastSO = null; // store last selected SO as integer
+
+        $("#SOSelect").on("change", function () {
+            var soId = parseInt($(this).val() || 0);
+
+                    // Show clear button only if SO selected
+        if(soId) $("#clearSO").show();
+        else $("#clearSO").hide();
+
+            // ❌ Only proceed if value changed
+            if (soId === lastSO) return;
+            lastSO = soId;
+
+            $("#SOHidden").val(soId);
+
+            // Reset items ONLY if SO changes
+            $("#itemBody").empty();
+            rowIndex = 0;
+
+            if (!soId || !soMap[soId]) {
+                $("#addItemBtn").prop("disabled", true).hide();
+                $("#CustomerSelect").val("").prop("disabled", false).removeClass("no-edit");
+                $("#CustomerHidden").val("");
+                return;
+            }
+
+            var so = soMap[soId];
+
+            // Lock selects
+            $("#SOSelect").addClass("readonly-select");
+            $("#CustomerSelect").val(so.customerId).addClass("no-edit");
+            $("#CustomerHidden").val(so.customerId);
+
+            $("#addItemBtn").prop("disabled", true).hide();
+
+            // Populate SO lines (read-only)
+            so.lineItems.forEach(li => addRow(li.productId, li.quantity, li.unitPrice, true));
+        });
+
+
+
+
+            // Trigger selected SO
+            var selectedSO = "@ViewBag.SelectedPO";
+            if(selectedSO && soMap[selectedSO]) $("#SOSelect").val(selectedSO).trigger("change");
+
+            // Add blank row manually
+            $("#addItemBtn").click(function(){ addRow(); });
+
+                    // Clear SO button
+        $("#clearSO").click(function() {
+            $("#SOSelect").val("").prop("disabled", false).removeClass("readonly-select");
+            $("#CustomerSelect").val("").prop("disabled", false).removeClass("no-edit");
+            $("#SOHidden, #CustomerHidden").val("");
+            $("#itemBody").empty();
+            rowIndex = 0;
+            lastSO = null;
+            $("#addItemBtn").show();
+        });
+
+
+        });
+    </script>
+    <script>
+        $(function(){
+            var errors = '@TempData["ValidationErrors"]';
+            if(errors) alert(errors); // user ko dikha do
+        });
+    </script>
+
+}

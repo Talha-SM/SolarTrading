@@ -1,0 +1,159 @@
+﻿@model SolarTrading.DTOs.PaymentDTO
+
+@{
+    ViewData["Title"] = "Create Payment";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0">
+            <i class="bi bi-cash-stack text-primary me-2"></i> Create Payment
+        </h2>
+
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4 py-2" asp-action="Index">Back</a>
+            <button type="submit" form="paymentForm" class="btn btn-success px-4 py-2">
+                Confirm
+            </button>
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post" id="paymentForm">
+        <div class="card shadow-sm rounded-4 border-0">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            Journal <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Journal"
+                               class="form-control"
+                               value="Bank"
+                               readonly />
+                        <span asp-validation-for="Journal" class="text-danger"></span>
+                    </div>
+
+
+                    <!-- Bank -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            Recipient Bank <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="BankId" class="form-select"
+                                asp-items="@(new SelectList(ViewBag.Banks, "BankId", "BankName"))">
+                            <option value="">-- Select Bank --</option>
+                        </select>
+                        <span asp-validation-for="BankId" class="text-danger"></span>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            Payment Method <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="PaymentMethod" class="form-select">
+                            <option value="">-- Select Method --</option>
+                            <option value="Cheque">Cheque</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Online">Online</option>
+                        </select>
+                        <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+                    </div>
+
+                    <!-- Payment Date -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">
+                            Payment Date <span class="text-danger">*</span>
+                        </label>
+@*                         <input asp-for="PaymentDate" type="date" class="form-control" /> *@
+                        <input asp-for="PaymentDate" type="date" id="paymentDate" class="form-control" value="@(Model.PaymentDate == DateTime.MinValue ? "" : Model.PaymentDate.ToString("yyyy-MM-dd"))" />
+                        <span asp-validation-for="PaymentDate" class="text-danger"></span>
+                    </div>
+
+                    <!-- Invoice -->
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">
+                            Invoice <span class="text-danger">*</span>
+                        </label>
+                        @if (ViewBag.LockInvoice == true)
+                        {
+                            <!-- Direct Load / Locked -->
+                            <select class="form-select no-edit" disabled>
+                                @foreach (var i in ViewBag.Invoices)
+                                {
+                                    <option selected="@(i.Value == Model.InvoiceId.ToString())">@i.Text</option>
+                                }
+                            </select>
+                            <input type="hidden" asp-for="InvoiceId" />
+                        }
+                        else
+                        {
+                            <!-- Manual Mode -->
+                            <select asp-for="InvoiceId" class="form-select" asp-items="ViewBag.Invoices">
+                                <option value="">-- Select Invoice --</option>
+                            </select>
+                        }
+
+
+                        <span asp-validation-for="InvoiceId" class="text-danger"></span>
+                    </div>
+
+                    <!-- Amount -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            Amount <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Amount" class="form-control" value="@Model.Amount" readonly />
+                        <span asp-validation-for="Amount" class="text-danger"></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <style>
+        .btn-odoo {
+            background-color: #875A7B;
+            color: white !important;
+            border-radius: 10px;
+        }
+
+            .btn-odoo:hover {
+                background-color: #6d4762;
+            }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        $(document).ready(function () {
+
+            $("#InvoiceId").change(function () {
+                var invoiceId = $(this).val();
+
+                if (!invoiceId) {
+                    $("#Amount").val('');
+                    return;
+                }
+
+                $.get("/Payment/GetInvoiceAmount", { invoiceId: invoiceId }, function (res) {
+
+                    if (res.success) {
+                        $("#Amount").val(res.amount.toFixed(2));
+                    } else {
+                        $("#Amount").val('');
+                        alert("Invalid or already paid invoice.");
+                    }
+                });
+            });
+
+        });
+    </script>
+}
+

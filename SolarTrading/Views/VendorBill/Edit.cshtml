@@ -1,0 +1,212 @@
+﻿@model SolarTrading.DTOs.VendorBillHeaderDTO
+
+@{
+    ViewData["Title"] = "Edit Vendor Bill";
+    // Determine if BillDate is editable
+    bool isEditable = Model.IsActive == SolarTrading.Helpers.EStatus1.UnPaid;
+}
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+
+    <div class="ribbon-wrapper">
+        <div class="ribbon @(Model.IsPaid ? "ribbon-paid" : "ribbon-inpayment")">
+            @(Model.IsPaid ? "Paid" : "In Payment")
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0" style="font-size:1.4rem;">
+            <i class="bi bi-pencil-square text-primary me-2"></i> Edit Vendor Bill
+        </h2>
+
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4 py-2" asp-action="Index" asp-controller="VendorBill">Back</a>
+            <button type="submit" form="vendorBillForm" class="btn btn-success px-4 py-2" @(isEditable ? "" : "disabled")>Update</button>
+        </div>
+    </div>
+
+    <form asp-action="Edit" method="post" id="vendorBillForm">
+        <input type="hidden" asp-for="BillId" />
+
+        <!-- Bill Info -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <!-- Purchase Order -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Purchase Order</label>
+                        <select id="poSelect" class="form-select" disabled>
+                            <option value="">-- Select PO --</option>
+
+                            @foreach (var po in ViewBag.PurchaseOrders)
+                            {
+                                if (po.POId == Model.POId)
+                                {
+                                    <option value="@po.POId" data-vendor="@po.VendorName" selected>
+                                        @po.ReferenceNo
+                                    </option>
+                                }
+                                else
+                                {
+                                    <option value="@po.POId" data-vendor="@po.VendorName">
+                                        @po.ReferenceNo
+                                    </option>
+                                }
+                            }
+                        </select>
+
+                        <input type="hidden" asp-for="POId" />
+                    </div>
+
+
+                    <!-- Vendor -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Vendor</label>
+                        <input type="text" id="vendorName" class="form-control" value="@Model.VendorId" readonly />
+                        <input type="hidden" asp-for="VendorId" />
+                    </div>
+
+                    <!-- Bill Date -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Bill Date</label>
+                        @if (isEditable)
+                        {
+                            <input asp-for="BillDate" type="date" class="form-control" />
+                        }
+                        else
+                        {
+                            <input asp-for="BillDate" type="date" class="form-control" readonly />
+                        }
+                        <span class="text-danger" asp-validation-for="BillDate"></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Bill Items -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">Bill Line Items</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered m-0" id="itemsTable">
+                    <thead style="background:#f3f0f5;">
+                        <tr class="text-center">
+                            <th style="width:40%">Product</th>
+                            <th style="width:15%">Qty</th>
+                            <th style="width:20%">Unit Price</th>
+                            <th style="width:20%">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemBody">
+                        @for (int i = 0; i < Model.LineItems.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <select class="form-select no-edit">
+                                        @foreach (var p in ViewBag.Products)
+                                        {
+                                            <option value="@p.ProductId"
+                                                    selected="@(p.ProductId == Model.LineItems[i].ProductId)">
+                                                @p.ProductName
+                                            </option>
+                                        }
+                                    </select>
+
+                                    <!-- Hidden input posts correct value -->
+                                    <input type="hidden" name="LineItems[@i].ProductId" value="@Model.LineItems[i].ProductId" />
+                                </td>
+
+
+                                <td>
+                                    <input asp-for="LineItems[i].Quantity"
+                                           class="form-control"
+                                           readonly />
+                                </td>
+
+                                <td>
+                                    <input asp-for="LineItems[i].UnitPrice"
+                                           class="form-control"
+                                           readonly />
+                                </td>
+
+                                <td>
+                                    <input asp-for="LineItems[i].Amount"
+                                           class="form-control"
+                                           readonly />
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Total -->
+        <div class="row mb-4">
+            <div class="col-md-4 offset-md-8 text-end">
+                <label class="fw-bold mb-1">Total:</label>
+                <input asp-for="Total" class="form-control fw-bold text-end" readonly />
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Styles {
+    <style>
+        .no-edit {
+            pointer-events: none;
+            background-color: #e9ecef;
+        }
+
+        .ribbon-wrapper {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 180px;
+            height: 180px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .ribbon {
+            font: bold 1.35rem sans-serif;
+            color: #fff;
+            text-align: center;
+            line-height: 50px;
+            transform: rotate(45deg);
+            width: 300px;
+            position: absolute;
+            top: 40px;
+            right: -100px;
+            box-shadow: 0 3px 10px -5px rgba(0,0,0,0.3);
+        }
+
+        .ribbon-inpayment {
+            background-color: #ff7f0f; /* orange */
+        }
+
+        .ribbon-paid {
+            background-color: #28a745; /* green */
+        }
+
+    </style>
+    }
+
+
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        // Prefill vendor name on page load
+        $(document).ready(function() {
+            const selected = $("#poSelect")[0].selectedOptions[0];
+            if (selected) {
+                $("#vendorName").val(selected.dataset.vendor || '');
+            }
+        });
+    </script>
+
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+}

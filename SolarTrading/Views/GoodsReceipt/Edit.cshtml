@@ -1,0 +1,140 @@
+﻿@model SolarTrading.DTOs.GoodsReceiptHeaderDTO
+
+@{
+    ViewData["Title"] = "Edit Goods Receipt";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0">
+            <i class="bi bi-pencil-square text-primary me-2"></i> Edit Goods Receipt
+        </h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4 py-2" asp-action="Index">Back</a>
+        </div>
+    </div>
+
+    <form id="grForm">
+        <input type="hidden" asp-for="GRPOId" value="@Model.GRPOId" />
+        <input type="hidden" name="POId" value="@Model.POId" />
+
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">PO</label>
+                        <input type="text" class="form-control" value="@ViewBag.SelectedPORef" readonly />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Vendor</label>
+                        <input type="text" class="form-control" value="@Model.VendorName" readonly />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Warehouse</label>
+                        <input type="text" class="form-control" value="@Model.WarehouseName" readonly />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Operation Type</label>
+                        <input type="text" class="form-control" value="Received" readonly />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Scheduled Date</label>
+                        <input type="date" class="form-control" value="@Model.ScheduledDate.ToString("yyyy-MM-dd")" readonly />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Deadline Date</label>
+                        <input type="date" class="form-control" value="@Model.DeadlineDate.ToString("yyyy-MM-dd")" readonly />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Line Items -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">Line Items</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered m-0">
+                    <thead style="background:#f3f0f5;">
+                        <tr class="text-center">
+                            <th style="width:55%">Product</th>
+                            <th style="width:25%">Quantity (from PO)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.LineItems.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <input type="text" class="form-control" value="@Model.LineItems[i].ProductName" readonly />
+                                    <input type="hidden" name="LineItems[@i].ProductId" value="@Model.LineItems[i].ProductId" />
+                                    <input type="hidden" name="LineItems[@i].GRPOId" value="@Model.GRPOId" />
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" class="form-control" value="@Model.LineItems[i].Quantity" readonly />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white">
+            </div>
+        </div>
+    </form>
+</div>
+
+
+<select id="hiddenProducts" class="d-none">
+    @foreach (var p in ViewBag.Products)
+    {
+            <option value="@p.ProductId">@p.ProductName</option>
+    }
+</select>
+
+@section Scripts {
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+        <script>
+            var poMap = @Html.Raw(ViewBag.POMap ?? "null");
+
+            $(function () {
+                var index = @Model.LineItems.Count;
+
+                function addRow(productId, qty) {
+                    var opts = $("#hiddenProducts").html();
+                    var row = `<tr>
+                        <td><select name="LineItems[${index}].ProductId" class="form-select" disabled>${opts}</select></td>
+                        <td><input type="number" step="0.01" name="LineItems[${index}].Quantity" class="form-control qty-input" value="${qty}" readonly /></td>
+                    </tr>`;
+                    $("#grItemsTable tbody").append(row);
+                    if (productId) $("#grItemsTable tbody tr").last().find('select').val(productId);
+                    index++;
+                }
+
+                $("#poSelect").change(function () {
+                    var poId = $(this).val();
+                    if (!poId || !poMap) return;
+                    var po = poMap[poId];
+                    if (!po) return;
+
+                    $("#vendorSelect").val(po.vendorId).prop('disabled', true);
+
+                    $("#grItemsTable tbody").empty();
+                    index = 0;
+                    if (po.lineItems && po.lineItems.length) {
+                        po.lineItems.forEach(li => addRow(li.productId, li.quantity));
+                    }
+                });
+
+                $(document).on("click", ".remove-row", function () {
+                    $(this).closest("tr").remove();
+                });
+            });
+        </script>
+}

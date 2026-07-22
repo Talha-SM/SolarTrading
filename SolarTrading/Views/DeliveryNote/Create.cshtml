@@ -1,0 +1,233 @@
+﻿@model SolarTrading.DTOs.DeliveryNoteHeaderDTO
+
+@{
+    ViewData["Title"] = "Create Delivery Note";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2><i class="bi bi-truck"></i> Create Delivery Note</h2>
+        <div>
+            <a asp-action="Index" class="btn btn-secondary">Back</a>
+            <button type="submit" form="dnForm" class="btn btn-success">Confirm</button>
+@*             <button type="button" id="manualBtn" class="btn btn-outline-secondary ms-2">Manual Entry</button>
+ *@        </div>
+    </div>
+
+    <form asp-action="Create" method="post" id="dnForm">
+
+        <!-- HEADER -->
+        <div class="card mb-4">
+            <div class="card-body row g-3">
+
+                <!-- SO -->
+                <div class="col-md-3">
+                    <label>Sales Order</label>
+
+                    <div class="position-relative">
+                        <select id="soSelect" class="form-select pe-5">
+                            <option value="">-- Select SO --</option>
+                            @foreach (var so in ViewBag.SalesOrders)
+                            {
+                                <option value="@so.SOId">@so.ReferenceNo</option>
+                            }
+                        </select>
+
+                        <button type="button"
+                                id="clearSOBtn"
+                                class="btn btn-sm btn-light position-absolute top-50 end-0 translate-middle-y me-2 d-none">
+                            ✖
+                        </button>
+                    </div>
+
+                    <input type="hidden" name="SOId" id="SOHidden" />
+                </div>
+
+
+                <!-- Customer -->
+                <div class="col-md-3">
+                    <label>Customer</label>
+                    <select id="customerSelect" class="form-select" disabled>
+                        <option value="">-- Select Customer --</option>
+                        @foreach (var c in ViewBag.Customers)
+                        {
+                            <option value="@c.CustomerId">@c.CustomerName</option>
+                        }
+                    </select>
+                    <input type="hidden" name="CustomerId" id="CustomerHidden" />
+                </div>
+
+                <!-- Warehouse -->
+                <div class="col-md-3">
+                    <label>Warehouse</label>
+                    <select asp-for="WarehouseId" class="form-select"
+                            asp-items="@(new SelectList(ViewBag.Warehouses, "WarehouseId", "WarehouseName"))">
+                        <option value="">-- Select Warehouse --</option>
+                    </select>
+                    <span asp-validation-for="WarehouseId" class="text-danger"></span>
+                </div>
+
+                <!-- Operation -->
+                <div class="col-md-3">
+                    <label>Operation</label>
+                    <input class="form-control" value="Delivered" name="OperationType" readonly />
+                </div>
+
+                <!-- Scheduled Date -->
+                <div class="col-md-3">
+                    <label>Scheduled Date</label>
+                    <input asp-for="ScheduledDate" type="date" class="form-control" />
+                    <span asp-validation-for="ScheduledDate" class="text-danger"></span>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- LINE ITEMS -->
+        <div class="card">
+            <div class="card-header">Line Items</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered" id="dnItemsTable">
+                    <thead>
+                        <tr class="text-center">
+                            <th>Product</th>
+                            <th>Quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<select id="hiddenProducts" class="d-none">
+    <option value="">-- Select Product --</option>
+    @foreach (var p in ViewBag.Products)
+    {
+        <option value="@p.ProductId">@p.ProductName</option>
+    }
+</select>
+
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script>
+        var soMap = @Html.Raw(ViewBag.POMap ?? "{}");
+        let index = 0;
+
+        // ---------------- ADD ROW ----------------
+        function addRow(productId = "", qty = "") {
+
+            let row = `<tr>
+                <td>
+                    <select class="form-select ${productId ? 'bg-light' : ''}" ${productId ? 'disabled' : ''}>
+                        ${$("#hiddenProducts").html()}
+                    </select>
+                    <input type="hidden" name="LineItems[${index}].ProductId" value="${productId}">
+                </td>
+                <td>
+                    <input type="number" class="form-control"
+                           name="LineItems[${index}].Quantity"
+                           value="${qty}" ${productId ? 'readonly' : ''}>
+                </td>
+            </tr>`;
+
+            let $row = $(row);
+
+                    if (productId) {
+            $row.find("select").val(productId);
+        } else {
+            $row.find("select").val(""); // 🔥 FORCE EMPTY FOR MANUAL
+        }
+
+
+            // Sync select → hidden
+            $row.find("select").on("change", function () {
+                $(this).closest("tr")
+                       .find("input[type=hidden]")
+                       .val($(this).val());
+            });
+
+            $("#dnItemsTable tbody").append($row);
+            index++;
+        }
+
+        // ---------------- RESET (MANUAL MODE) ----------------
+        function resetToManual() {
+
+            $("#soSelect").prop("disabled", false).val("");
+            $("#customerSelect").prop("disabled", false).val("");
+
+            $("#SOHidden").val("");
+            $("#CustomerHidden").val("");
+
+            $("#dnItemsTable tbody").empty();
+            index = 0;
+
+            // 🔥 DEFAULT EMPTY LINE ITEM
+            addRow();
+
+            $("#clearSOBtn").addClass("d-none");
+        }
+
+        // ---------------- LOAD FROM SO ----------------
+        function loadFromSO(soId) {
+            if (!soId || !soMap[soId]) return;
+
+            let so = soMap[soId];
+
+            $("#customerSelect")
+                .val(so.customerId)
+                .prop("disabled", true);
+
+            $("#CustomerHidden").val(so.customerId);
+
+            $("#dnItemsTable tbody").empty();
+            index = 0;
+
+            so.lineItems.forEach(li =>
+                addRow(li.productId, li.quantity)
+            );
+
+            $("#soSelect").prop("disabled", true);
+            $("#clearSOBtn").removeClass("d-none");
+        }
+
+        // ---------------- EVENTS ----------------
+        $("#soSelect").on("change", function () {
+            let soId = $(this).val();
+            $("#SOHidden").val(soId);
+
+            if (soId) {
+                loadFromSO(soId);
+            } else {
+                resetToManual();
+            }
+        });
+
+        $("#clearSOBtn").on("click", function () {
+            resetToManual();
+        });
+
+        // ---------------- PAGE LOAD ----------------
+        $(document).ready(function () {
+
+            let selectedSO = "@ViewBag.SelectedSO";
+
+            if (selectedSO && soMap[selectedSO]) {
+                $("#soSelect").val(selectedSO).trigger("change");
+            } else {
+                        if ($("#dnItemsTable tbody tr").length === 0) {
+                    addRow();
+                    }
+            }
+        });
+
+    </script>
+
+  
+}

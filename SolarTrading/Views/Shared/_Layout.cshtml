@@ -1,0 +1,303 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>@ViewData["Title"] - SolarTrading</title>
+
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+
+        /* ------------------------------
+                     ODOO STYLE LAYOUT
+                ------------------------------ */
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #F6F6F6;
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER */
+        header {
+            background: #714B67;
+            color: white;
+            padding: 16px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+            header a {
+                margin-right: 28px;
+                text-decoration: none;
+                color: white;
+                font-size: 15px;
+                font-weight: 500;
+            }
+
+                header a:hover {
+                    color: #FFD700;
+                }
+
+        /* Dropdown Button */
+        .custom-drop-down .dropdown-toggle {
+            background: #714B67;
+            border: none;
+            padding: 6px 14px;
+            color: white;
+        }
+
+            .custom-drop-down .dropdown-toggle:hover {
+                background: #8F8F8F;
+            }
+
+        .custom-drop-down .dropdown-menu {
+            min-width: 170px;
+        }
+
+        /* MAIN PAGE AREA */
+        section {
+            padding: 20px 30px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* CARD WITH INTERNAL SCROLL */
+        .page-card {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0px 2px 8px rgba(0,0,0,0.05);
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        /* TABLE DESIGN */
+        table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            background: white;
+        }
+
+            table th {
+                background: #F0F0F0;
+                border-bottom: 1px solid #E0E0E0;
+                padding: 10px;
+                font-weight: 600;
+                color: #444;
+            }
+
+            table td {
+                padding: 10px;
+                border-bottom: 1px solid #EFEFEF;
+                color: #333;
+            }
+
+        /* FOOTER */
+        footer {
+            text-align: center;
+            padding: 12px 0;
+            background: #714B67;
+            color: white;
+            box-shadow: 0px -1px 4px rgba(0,0,0,0.06);
+            flex-shrink: 0;
+        }
+
+        .dropdown-item {
+            display: block;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #374151;
+            text-decoration: none;
+        }
+
+            .dropdown-item:hover {
+                background-color: #f3f4f6;
+            }
+
+
+        .custom-drop-down .dropdown-toggle {
+            background: #714B67;
+            border: none;
+            padding: 6px 14px;
+            color: white;
+        }
+
+            .custom-drop-down .dropdown-toggle:hover {
+                background: #8F8F8F;
+            }
+
+        .custom-drop-down .dropdown-menu {
+            min-width: 170px;
+        }
+
+
+    </style>
+
+    @RenderSection("Styles", required: false)
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    @{
+        var currentController = ViewContext.RouteData.Values["Controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["Action"]?.ToString();
+
+        bool isPurchaseFlow =
+        currentController == "RequestForQuotation" ||
+        currentController == "PurchaseOrder" ||
+        currentController == "GoodsReceipt" ||
+        currentController == "VendorBill" ||
+        currentController == "Payment";
+
+        bool isSalesFlow =
+        currentController == "SalesQuotation" ||
+        currentController == "SalesOrder" ||
+        currentController == "DeliveryNote" ||
+        currentController == "Invoice" ||
+        currentController == "OutgoingPayment";
+
+        bool isHomePage = currentController == "Home" && currentAction == "Index";
+    }
+
+
+    <header class="d-flex align-items-center justify-content-between">
+
+        <!-- LEFT SIDE -->
+        <div class="d-flex align-items-center">
+            @* HOME icon – hide on Home/Index *@
+            @if (!(currentController == "Home" && currentAction == "Index"))
+            {
+                <a asp-controller="Home" asp-action="Index" class="app-card me-3">
+                    <i class="bi bi-house-fill app-icon"></i>
+                    <span class="app-name">HOME</span>
+                </a>
+            }
+        </div>
+
+        <!-- RIGHT SIDE -->
+        <div class="d-flex align-items-center">
+
+            @* ORDERS Dropdown – only on other pages *@
+            @if (!isHomePage && (isPurchaseFlow || isSalesFlow))
+            {
+                <div class="dropdown me-3">
+                    <a class="btn dropdown-toggle"
+                       href="#"
+                       role="button"
+                       data-bs-toggle="dropdown"
+                       aria-expanded="false"
+                       style="font-size:15px; font-weight:500; background-color:#714B67; color:white; border:none;">
+                        <i class="bi bi-bag-fill me-1"></i> ORDERS
+                    </a>
+
+
+                    <ul class="dropdown-menu dropdown-menu-end shadow">
+                        @* PURCHASE FLOW *@
+                        @if (isPurchaseFlow)
+                        {
+                            <li><a class="dropdown-item" asp-controller="RequestForQuotation" asp-action="Index">Request For Quotation</a></li>
+                            <li><a class="dropdown-item" asp-controller="PurchaseOrder" asp-action="Index">Purchase Order</a></li>
+                            <li><a class="dropdown-item" asp-controller="GoodsReceipt" asp-action="Index">Goods Receipt</a></li>
+                            <li><a class="dropdown-item" asp-controller="VendorBill" asp-action="Index">Vendor Bill</a></li>
+                            <li><a class="dropdown-item" asp-controller="Payment" asp-action="Index">Payment</a></li>
+                        }
+
+                        @* SALES FLOW *@
+                        @if (isSalesFlow)
+                        {
+                            <li><a class="dropdown-item" asp-controller="SalesQuotation" asp-action="Index">Sales Quotation</a></li>
+                            <li><a class="dropdown-item" asp-controller="SalesOrder" asp-action="Index">Sales Order</a></li>
+                            <li><a class="dropdown-item" asp-controller="DeliveryNote" asp-action="Index">Delivery Note</a></li>
+                            <li><a class="dropdown-item" asp-controller="Invoice" asp-action="Index">Customer Invoice</a></li>
+                            <li><a class="dropdown-item" asp-controller="OutgoingPayment" asp-action="Index">Payment</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @* PROFILE dropdown / Logout – only on Home page *@
+            @if (Context.Session.GetInt32("UserId") != null && isHomePage)
+            {
+                <div class="dropdown custom-drop-down">
+                    <a class="btn dropdown-toggle" href="#" role="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle me-1"></i> @Context.Session.GetString("UserName")
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="profileDropdown">
+                        <li>
+                            <a class="dropdown-item" asp-controller="Auth" asp-action="Logout">Logout</a>
+                        </li>
+
+                    </ul>
+                </div>
+            }
+
+        </div>
+
+
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <section>
+        <div class="page-card">
+
+          
+            @RenderBody()
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        2025 © STS, Powered By Fiesta (Private) Limited.
+    </footer>
+
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        $(document).ready(function () {
+
+            var type = '@ViewData["AlertType"]';
+            var title = '@ViewData["AlertTitle"]';
+            var message = '@ViewData["AlertMessage"]';
+
+            if (type && message) {
+                Swal.fire({
+                    icon: type,
+                    title: title,
+                    text: message,
+                    confirmButtonColor: '#875A7B'
+                });
+            }
+
+        });
+    </script>
+
+
+    @RenderSection("Scripts", required: false)
+
+
+
+</body>
+</html>

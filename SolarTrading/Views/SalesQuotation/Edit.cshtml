@@ -1,0 +1,231 @@
+﻿@model SolarTrading.DTOs.SalesQuotationHeaderDTO
+
+@{
+    ViewData["Title"] = "Edit Sales Quotation";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0">
+            Edit Sales Quotation
+        </h2>
+
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4" asp-action="Index">Back</a>
+            <button type="submit" form="sqForm" class="btn btn-success px-4">Save</button>
+        </div>
+    </div>
+
+    <form asp-action="Edit" asp-route-id="@Model.SQId" method="post" id="sqForm">
+
+        <input type="hidden" asp-for="SQId" />
+
+        <!-- HEADER -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Customer</label>
+                            <select class="form-select" disabled>
+                                @foreach (var c in ViewBag.Customers)
+                                {
+                                    var selected = c.CustomerId == Model.CustomerId ? "selected" : "";
+                                    @:<option value="@c.CustomerId" @selected>@c.CustomerName</option>
+                                }
+                            </select>
+                            <input type="hidden" asp-for="CustomerId" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Quotation Date</label>
+                        <input asp-for="QuotationDate"
+                               type="date"
+                               class="form-control"
+                               value="@Model.QuotationDate.ToString("yyyy-MM-dd")"
+                               readonly />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- LINE ITEMS -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">Line Items</div>
+
+            <div class="card-body p-0">
+                <table class="table table-bordered m-0" id="lineItemsTable">
+                    <tbody>
+                        @for (int i = 0; i < Model.LineItems.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <select class="form-select" disabled>
+                                        @foreach (var p in ViewBag.Products)
+                                        {
+                                            var selected = p.ProductId == Model.LineItems[i].ProductId ? "selected" : "";
+                                            @:<option value="@p.ProductId" @selected>@p.ProductName</option>
+                                        }
+                                    </select>
+
+                                    <input type="hidden"
+                                           name="LineItems[@i].ProductId"
+                                           value="@Model.LineItems[i].ProductId" />
+                                    <input type="hidden" name="LineItems[@i].SQId" value="@Model.SQId" />
+
+                                </td>
+
+                                <td>
+                                    <input type="number"
+                                           class="form-control"
+                                           value="@Model.LineItems[i].Quantity"
+                                           readonly />
+                                    <input type="hidden"
+                                           name="LineItems[@i].Quantity"
+                                           value="@Model.LineItems[i].Quantity" />
+                                </td>
+
+                                <td>
+                                    <input type="number"
+                                           class="form-control"
+                                           value="@Model.LineItems[i].UnitPrice"
+                                           readonly />
+                                    <input type="hidden"
+                                           name="LineItems[@i].UnitPrice"
+                                           value="@Model.LineItems[i].UnitPrice" />
+                                </td>
+
+                                <td>
+                                    <input type="text"
+                                           class="form-control text-center"
+                                           value="@Model.LineItems[i].UOM"
+                                           readonly />
+                                    <input type="hidden"
+                                           name="LineItems[@i].UOM"
+                                           value="@Model.LineItems[i].UOM" />
+                                </td>
+
+                                <td>
+                                    <input type="number"
+                                           class="form-control"
+                                           value="@Model.LineItems[i].Amount"
+                                           readonly />
+                                    <input type="hidden"
+                                           name="LineItems[@i].Amount"
+                                           value="@Model.LineItems[i].Amount" />
+                                </td>
+
+                                <td class="text-center">
+                                    <!-- remove hidden -->
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm"
+                                            style="display:none;">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Hide add row button -->
+            <div class="card-footer bg-white" style="display:none;">
+                <button type="button" class="btn btn-odoo px-4" id="addRowBtn">
+                    <i class="bi bi-plus-circle me-2"></i>Add Line
+                </button>
+            </div>
+
+        </div>
+
+
+        <!-- TERMS + TOTAL -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Terms & Conditions</label>
+                <textarea asp-for="TermsAndCondition" rows="4" class="form-control" readonly>@Model.TermsAndCondition</textarea>
+            </div>
+
+            <div class="col-md-4 text-end">
+                <label class="fw-bold mb-1">Total:</label>
+                <input asp-for="Total" id="grandTotal" class="form-control fw-bold text-end" readonly value="@Model.Total" />
+            </div>
+        </div>
+
+    </form>
+</div>
+
+@section Styles {
+    <style>
+        .btn-odoo {
+            background-color: #875A7B;
+            color: #fff;
+            border-radius: 8px;
+        }
+
+        .po-status {
+            font-size: 0.85rem;
+        }
+
+        .status-step {
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: #e9ecef;
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+            .status-step.active {
+                background: #875A7B;
+                color: #fff;
+            }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            let rowIndex = 0;
+
+            // $("#addRowBtn").click(function () {
+            //     let opts = $("#hiddenProducts").html();
+            //     let row = `
+            //     <tr>
+            //         <td><select class="form-select" name="LineItems[${rowIndex}].ProductId">${opts}</select></td>
+            //         <td><input type="number" class="form-control qty" name="LineItems[${rowIndex}].Quantity" /></td>
+            //         <td><input type="number" class="form-control price" name="LineItems[${rowIndex}].UnitPrice" /></td>
+            //         <td><input type="text" class="form-control text-center" name="LineItems[${rowIndex}].UOM" value="Pcs" readonly /></td>
+            //         <td><input type="number" class="form-control amount" readonly /></td>
+            //         <td class="text-center"><button type="button" class="btn btn-danger btn-sm remove"><i class="bi bi-trash"></i></button></td>
+            //     </tr>`;
+            //     $("#lineItemsTable tbody").append(row);
+            //     rowIndex++;
+            // });
+
+            // $(document).on("input", ".qty, .price", function () {
+            //     let row = $(this).closest("tr");
+            //     let q = parseFloat(row.find(".qty").val()) || 0;
+            //     let p = parseFloat(row.find(".price").val()) || 0;
+            //     row.find(".amount").val((q * p).toFixed(2));
+            //     calcTotal();
+            // });
+
+            // $(document).on("click", ".remove", function () {
+            //     $(this).closest("tr").remove();
+            //     calcTotal();
+            // });
+
+            function calcTotal() {
+                let t = 0;
+                $(".amount").each(function () {
+                    t += parseFloat($(this).val()) || 0;
+                });
+                $("#grandTotal").val(t.toFixed(2));
+            }
+        });
+    </script>
+}

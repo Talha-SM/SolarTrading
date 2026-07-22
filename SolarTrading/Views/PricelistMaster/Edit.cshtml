@@ -1,0 +1,230 @@
+﻿@model SolarTrading.DTOs.PricelistMasterDTO
+
+@{
+    ViewData["Title"] = "Edit Pricelist";
+}
+
+<div class="odoo18-body">
+
+    <!-- Header -->
+    <div class="odoo18-header d-flex justify-content-between align-items-center mb-3 sticky-top bg-white shadow-sm px-3 py-2" style="z-index:20; top:0;">
+        <div>
+            <h5 class="fw-semibold mb-0">Pricelist / Edit</h5>
+            <small class="text-muted">Update pricelist details</small>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <button type="submit" form="pricelistForm" class="btn btn-primary">
+                <i class="bi bi-save me-1"></i> Update
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-x-circle me-1"></i> Cancel
+            </a>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs odoo-tabs mb-3 sticky-top bg-white pt-2 pb-2 border-bottom shadow-sm" style="top:70px; z-index:10;">
+        <li class="nav-item"><a class="nav-link active" data-tab="tab-main">Pricelist Info</a></li>
+    </ul>
+
+    <!-- Main Form -->
+    <form id="pricelistForm" asp-action="Edit" asp-route-id="@Model.PricelistId" method="post" novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <!-- Pricelist Info -->
+        <section id="tab-main" class="tab-section mb-5">
+            <h6 class="fw-semibold mb-4 text-primary border-bottom pb-2">Pricelist Details</h6>
+
+            <div class="row g-4">
+
+                <!-- Vendor Dropdown -->
+                <div class="col-md-6">
+                    <label asp-for="VendorId" class="form-label">Vendor</label>
+                    <select asp-for="VendorId" class="form-select">
+                        <option value="">-- Select Vendor --</option>
+                        @foreach (var item in ViewBag.Vendors)
+                        {
+                            <option value="@item.VendorId">
+                                @item.VendorName
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="VendorId" class="text-danger small"></span>
+                </div>
+
+                <!-- Product Dropdown -->
+                <div class="col-md-6">
+                    <label asp-for="ProductId" class="form-label">Product</label>
+                    <select asp-for="ProductId" class="form-select">
+                        <option value="">-- Select Product --</option>
+                        @foreach (var item in ViewBag.Products)
+                        {
+                            <option value="@item.ProductId">
+                                @item.ProductName
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="ProductId" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Quantity" class="form-label"></label>
+                    <input asp-for="Quantity" class="form-control" placeholder="Enter quantity" />
+                    <span asp-validation-for="Quantity" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="UnitPrice" class="form-label"></label>
+                    <input asp-for="UnitPrice" class="form-control" placeholder="Enter unit price" />
+                    <span asp-validation-for="UnitPrice" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="ValidateDate" class="form-label">Validate Date</label>
+                    <input asp-for="ValidateDate" type="date" class="form-control" />
+                    <span asp-validation-for="ValidateDate" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Discount" class="form-label"></label>
+                    <input asp-for="Discount" class="form-control" placeholder="Enter discount %" />
+                    <span asp-validation-for="Discount" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-12 mt-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" asp-for="IsActive" id="IsActiveCheckbox">
+                        <label class="form-check-label fw-semibold" for="IsActiveCheckbox">Active</label>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </form>
+</div>
+
+@section Styles {
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+    <style>
+        html, body {
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background-color: #f5f6f8;
+            font-family: "Inter", "Poppins", sans-serif;
+        }
+
+        .odoo18-body {
+            padding: 25px 60px 60px 60px;
+            overflow: visible;
+        }
+
+        /* Sticky Header */
+        .odoo18-header {
+            background-color: #fff;
+            border-radius: 10px;
+            border: 1px solid #e1e1e1;
+            position: sticky;
+            top: 0;
+            z-index: 9999 !important;
+        }
+
+        /* Tabs */
+        .odoo-tabs {
+            position: sticky;
+            top: 80px !important;
+            z-index: 9998 !important;
+            background-color: #fff;
+        }
+
+            .odoo-tabs .nav-link {
+                color: #875A7B; /* Odoo purple */
+                font-weight: 500;
+                cursor: pointer;
+                border: none;
+                transition: all 0.3s;
+            }
+
+                .odoo-tabs .nav-link:hover {
+                    color: #875A7B;
+                }
+
+                .odoo-tabs .nav-link.active {
+                    background-color: #875A7B;
+                    color: #fff;
+                    border-radius: 5px;
+                    font-weight: 600;
+                }
+
+        /* Tab sections */
+        section.tab-section {
+            background-color: #fff;
+            border-radius: 10px;
+            padding: 40px 45px;
+            border: 1px solid #e1e1e1;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            scroll-margin-top: 180px !important;
+        }
+
+            section.tab-section:hover {
+                box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            }
+
+        /* Section headings */
+        .tab-section h6.border-bottom.pb-2 {
+            color: #875A7B; /* Odoo purple */
+            border-color: #875A7B;
+        }
+
+        /* Save button */
+        button[type="submit"].btn-primary {
+            background-color: #875A7B;
+            border-color: #875A7B;
+        }
+
+            button[type="submit"].btn-primary:hover {
+                background-color: #6d4762;
+                border-color: #6d4762;
+            }
+
+        /* Input focus */
+        .form-control:focus {
+            border-color: #875A7B;
+            box-shadow: 0 0 0 0.2rem rgba(135, 90, 123, 0.25);
+        }
+
+        /* Remove dropdown caret */
+        .dropdown-toggle::after {
+            display: none !important;
+        }
+
+        .tab-section h6 {
+            color: #875A7B !important; /* Odoo purple */
+            border-color: #875A7B !important;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+
+    <script>
+        // Tabs Navigation
+        document.addEventListener("DOMContentLoaded", function () {
+            const tabs = document.querySelectorAll('.odoo-tabs .nav-link');
+            const sections = document.querySelectorAll('.tab-section');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    const section = document.getElementById(tab.dataset.tab);
+                    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,245 @@
+﻿@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<!-- SweetAlert CDN -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    body {
+        background: linear-gradient(135deg, #f6f0f8, #ffffff);
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .login-container {
+        max-width: 420px;
+        margin: 80px auto;
+        perspective: 1200px; /* For 3D flip */
+    }
+
+    /* Card wrapper for flip */
+    .card-login-inner {
+        width: 100%;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.8s ease-in-out;
+    }
+
+    .flip .card-login-inner {
+        transform: rotateY(180deg);
+    }
+
+    .card-login {
+        position: absolute;
+        width: 100%;
+        padding: 30px;
+        border-radius: 12px;
+        background-color: #fff;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        backface-visibility: hidden;
+        transition: all 0.5s ease;
+    }
+
+        .card-login h5 {
+            text-align: center;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+    .form-control {
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 12px;
+        border: 1px solid #ddd;
+        transition: all 0.3s ease;
+    }
+
+        .form-control:focus {
+            border-color: #875A7B;
+            box-shadow: 0 0 6px rgba(135,90,123,0.3);
+        }
+
+    .btn-primary, .btn-success {
+        border-radius: 10px;
+        padding: 12px;
+        font-weight: 600;
+        width: 100%;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+        background-color: #875A7B;
+        border: none;
+    }
+
+        .btn-primary:hover {
+            background-color: #6d4762;
+            transform: translateY(-2px);
+        }
+
+    .btn-success {
+        background-color: #875A7B;
+        border: none;
+    }
+
+        .btn-success:hover {
+            background-color: #6d4762;
+            transform: translateY(-2px);
+        }
+
+    .text-link {
+        color: #875A7B;
+        cursor: pointer;
+        font-weight: 500;
+        transition: color 0.3s;
+    }
+
+        .text-link:hover {
+            text-decoration: underline;
+            color: #6d4762;
+        }
+
+    /* Back of the card */
+    .card-back {
+        transform: rotateY(180deg);
+    }
+
+    /* Dashboard Grid (unchanged) */
+    .apps-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 140px);
+        justify-content: center;
+        gap: 20px 30px;
+        padding: 40px 0;
+    }
+
+    .app-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #875A7B;
+        color: white;
+        width: 140px;
+        height: 140px;
+        text-decoration: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        transition: transform 0.2s, background 0.2s;
+    }
+
+        .app-card:hover {
+            background: #6d4762;
+            transform: translateY(-5px);
+        }
+
+    .app-icon {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+    }
+
+    .app-name {
+        font-size: 1rem;
+        font-weight: 600;
+        text-align: center;
+    }
+</style>
+
+@if (Context.Session.GetInt32("UserId") == null)
+{
+    <div class="login-container" id="loginContainer">
+        <div class="card-login-inner">
+
+            <!-- FRONT: LOGIN -->
+            <div class="card-login card-front" id="loginFormCard">
+                <h5>Login</h5>
+                <input name="Email" class="form-control" placeholder="Email" required />
+                <input name="Password" type="password" class="form-control" placeholder="Password" required />
+                <button class="btn btn-primary mb-2" id="loginBtn">Login</button>
+                <div class="text-center">
+                    <small>Don’t have an account? <span class="text-link" id="showSignup">Sign Up</span></small>
+                </div>
+            </div>
+
+            <!-- BACK: SIGNUP -->
+            <div class="card-login card-back" id="signupFormCard">
+                <h5>Sign Up</h5>
+                <input name="FullName" class="form-control" placeholder="Full Name" required />
+                <input name="Email" class="form-control" placeholder="Email" required />
+                <input name="Password" type="password" class="form-control" placeholder="Password" required />
+                <button class="btn btn-success mb-2" id="signupBtn">Sign Up</button>
+                <div class="text-center">
+                    <small>Already have an account? <span class="text-link" id="showLogin">Login</span></small>
+                </div>
+            </div>
+
+        </div>
+    </div>
+}
+else
+{
+    <!-- DASHBOARD (UNCHANGED) -->
+    <section>
+        <div class="page-card">
+            <div class="apps-grid">
+                <a href="@Url.Action("Index", "Home")" class="app-card"><i class="bi bi-house-door-fill app-icon"></i><span class="app-name">HOME</span></a>
+                <a href="@Url.Action("Dashboard", "Home")" class="app-card"><i class="bi bi-speedometer2 app-icon"></i><span class="app-name">DASHBOARD</span></a>
+                <a href="@Url.Action("Index", "CustomerMaster")" class="app-card"><i class="bi bi-people-fill app-icon"></i><span class="app-name">CUSTOMER</span></a>
+                <a href="@Url.Action("Index", "VendorMaster")" class="app-card"><i class="bi bi-person-lines-fill app-icon"></i><span class="app-name">VENDOR</span></a>
+                <a href="@Url.Action("Index", "ProductMaster")" class="app-card"><i class="bi bi-box-seam app-icon"></i><span class="app-name">PRODUCT</span></a>
+                <a href="@Url.Action("Index", "PricelistMaster")" class="app-card"><i class="bi bi-tag-fill app-icon"></i><span class="app-name">PRICELIST</span></a>
+                <a href="@Url.Action("Index", "RequestForQuotation")" class="app-card"><i class="bi bi-bag-check-fill app-icon"></i><span class="app-name">PURCHASE</span></a>
+                <a href="@Url.Action("Index", "SalesQuotation")" class="app-card"><i class="bi bi-cart-check-fill app-icon"></i><span class="app-name">SALE</span></a>
+                <a href="@Url.Action("Index", "LandedCost")" class="app-card"><i class="bi bi-calculator-fill app-icon"></i><span class="app-name">Landed Cost</span></a>
+                <a href="@Url.Action("InventoryReport", "Warehouse")" class="app-card"><i class="bi bi-stack app-icon"></i><span class="app-name">INVENTORY</span></a>
+                <a href="@Url.Action("ValuationReport", "Warehouse")" class="app-card"><i class="bi bi-file-earmark-text-fill app-icon"></i><span class="app-name">VALUATION REPORT</span></a>
+            </div>
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Flip toggle
+        $('#showSignup').click(function(){ $('#loginContainer').addClass('flip'); });
+        $('#showLogin').click(function(){ $('#loginContainer').removeClass('flip'); });
+
+        // Login AJAX
+        $('#loginBtn').click(function(e){
+            e.preventDefault();
+            var btn = $(this), originalText = btn.text();
+            btn.prop('disabled', true).text('Logging in...');
+            var form = $('#loginFormCard');
+            $.post('/Auth/Login', form.find('input').serialize(), function(res){
+                if(res.success){ location.reload(); }
+                else {
+                    Swal.fire({ icon:'error', title:'Login Failed', text:res.message });
+                    btn.prop('disabled', false).text(originalText);
+                }
+            }).fail(function(){
+                Swal.fire({ icon:'error', title:'Server Error', text:'Try again later.' });
+                btn.prop('disabled', false).text(originalText);
+            });
+        });
+
+        // Signup AJAX
+        $('#signupBtn').click(function(e){
+            e.preventDefault();
+            var btn = $(this), originalText = btn.text();
+            btn.prop('disabled', true).text('Creating account...');
+            var form = $('#signupFormCard');
+            $.post('/Auth/Signup', form.find('input').serialize(), function(res){
+                Swal.fire({ icon: res.success ? 'success' : 'error', title: res.success ? 'Account Created!' : 'Signup Failed', text: res.message });
+                btn.prop('disabled', false).text(originalText);
+                if(res.success) $('#loginContainer').removeClass('flip'); // switch back to login
+            }).fail(function(){
+                Swal.fire({ icon:'error', title:'Server Error', text:'Try again later.' });
+                btn.prop('disabled', false).text(originalText);
+            });
+        });
+    </script>
+}

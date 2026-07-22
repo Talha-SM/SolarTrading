@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36623.8 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SolarTrading", "SolarTrading\SolarTrading.csproj", "{8410D20B-2323-48AB-9636-9FE8819D5493}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8410D20B-2323-48AB-9636-9FE8819D5493}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8410D20B-2323-48AB-9636-9FE8819D5493}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8410D20B-2323-48AB-9636-9FE8819D5493}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8410D20B-2323-48AB-9636-9FE8819D5493}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {232CF349-4CE9-4F7F-998B-A88FFD214656}
+	EndGlobalSection
+EndGlobal

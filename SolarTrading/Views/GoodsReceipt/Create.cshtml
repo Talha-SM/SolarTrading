@@ -1,0 +1,303 @@
+﻿@model SolarTrading.DTOs.GoodsReceiptHeaderDTO
+
+@{
+    ViewData["Title"] = "Create Goods Receipt";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0"><i class="bi bi-plus-circle text-primary me-2"></i> Create Goods Receipt</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4 py-2" asp-action="Index">Back</a>
+            <button type="submit" form="grForm" class="btn btn-success px-4 py-2">Confirm</button>
+
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post" id="grForm">
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <!-- PO Select -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">PO</label>
+
+                        <div class="position-relative">
+                            <select id="poSelect" class="form-select pe-5" name="POId">
+                                <option value="">-- Select PO --</option>
+                                @if (ViewBag.PurchaseOrders != null)
+                                {
+                                    foreach (var po in ViewBag.PurchaseOrders)
+                                    {
+                                        <option value="@po.POId">@po.ReferenceNo</option>
+                                    }
+                                }
+                            </select>
+
+                            <!-- Clear (X) button -->
+                            <button type="button"
+                                    id="clearPOBtn"
+                                    class="btn btn-sm btn-light position-absolute top-50 end-0 translate-middle-y me-2 d-none"
+                                    title="Clear PO">
+                                ✖
+                            </button>
+                        </div>
+
+                        <input type="hidden" id="POHidden" name="POId" />
+                    </div>
+
+
+                    <!-- Vendor -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Vendor<span class="text-danger">*</span></label>
+                        <select id="vendorSelect" class="form-select">
+                            <option value="">-- Select Vendor --</option>
+                            @if (ViewBag.Vendors != null)
+                            {
+                                foreach (var v in ViewBag.Vendors)
+                                {
+                                    <option value="@v.VendorId">@v.VendorName</option>
+                                }
+                            }
+                        </select>
+                        <!-- Hidden input to submit VendorId -->
+                        <input type="hidden" id="VendorHidden" name="VendorId" />
+                    </div>
+
+                    <!-- Warehouse -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Warehouse</label>
+                        <select asp-for="WarehouseId" class="form-select"
+                                asp-items="@(new SelectList(ViewBag.Warehouses, "WarehouseId", "WarehouseName"))">
+                            <option value="">-- Select Warehouse --</option>
+                        </select>
+                        <span asp-validation-for="WarehouseId" class="text-danger"></span>
+                    </div>
+
+                    <!-- Operation Type -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Operation Type</label>
+                        <input type="text" class="form-control" value="Received" readonly name="OperationType" />
+                    </div>
+
+                    <!-- Dates -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Scheduled Date</label>
+                        <input asp-for="ScheduledDate" type="date" class="form-control" />
+                        <span asp-validation-for="ScheduledDate" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Deadline Date</label>
+                        <input asp-for="DeadlineDate" type="date" id="deadlineDate" class="form-control" readonly />
+                        <span asp-validation-for="DeadlineDate" class="text-danger"></span>
+                    </div>
+
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Line Items -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">Line Items</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered m-0" id="grItemsTable">
+                    <thead style="background:#f3f0f5;">
+                        <tr class="text-center">
+                            <th style="width:55%">Product</th>
+                            <th style="width:25%">Quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white">
+            </div>
+        </div>
+    </form>
+</div>
+
+<select id="hiddenProducts" class="d-none">
+    <option value="">-- Select Product --</option>
+    @foreach (var p in ViewBag.Products)
+    {
+        <option value="@p.ProductId">@p.ProductName</option>
+    }
+</select>
+
+
+@section Styles {
+    <style>
+        .no-edit {
+            pointer-events: none;
+            background-color: #e9ecef;
+        }
+
+        .readonly-select {
+            pointer-events: none; /* prevent dropdown click */
+            background-color: #e9ecef; /* grey out */
+        }
+
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(function () {
+
+            // Parse PO Map safely
+            var poMap = @Html.Raw(ViewBag.POMap ?? "{}");
+
+            let index = 0;
+
+            // Add a row in line items table
+        function addRow(productId = "", qty = "") {
+            var opts = $("#hiddenProducts").html();
+
+            var row = `<tr>
+                <td>
+                    <select class="form-select product-select ${productId ? 'no-edit' : ''}" ${productId ? 'disabled' : ''}>
+                        ${opts}
+                    </select>
+                    <input type="hidden" name="LineItems[${index}].ProductId" value="${productId}" />
+                </td>
+                <td>
+                    <input type="number" step="0.01"
+                           name="LineItems[${index}].Quantity"
+                           class="form-control qty-input"
+                           value="${qty}" ${productId ? 'readonly' : ''} />
+                </td>
+            </tr>`;
+
+            var $row = $(row);
+
+            // set product if provided
+            if (productId) {
+                $row.find(".product-select").val(productId);
+            } else {
+                $row.find(".product-select").val("");
+            }
+
+            // sync select → hidden
+            $row.find(".product-select").on("change", function () {
+                $(this).closest("tr")
+                       .find("input[type=hidden]")
+                       .val($(this).val());
+            });
+
+            $("#grItemsTable tbody").append($row);
+            index++;
+        }
+
+
+            // Switch to manual mode
+            function setManualMode() {
+                // Enable selects
+                $("#poSelect").prop("disabled", false).removeClass("readonly-select");
+                $("#vendorSelect").prop("disabled", false).removeClass("no-edit");
+
+                // Clear selected values
+                $("#poSelect").val("");
+                $("#POHidden").val(""); // 🔥 VERY IMPORTANT
+                $("#vendorSelect").val("");
+                $("#VendorHidden").val("");
+
+                // Clear dates
+                $("#deadlineDate").val("");
+
+                // Clear line items
+                $("#grItemsTable tbody").empty();
+                index = 0;
+
+                    // 🔥 ADD DEFAULT EMPTY LINE ITEM
+                addRow();
+                        // Show clear button when PO selected
+        $("#clearPOBtn").removeClass("d-none");
+
+            }
+
+            // Manual mode button
+            $('<button type="button" class="btn btn-outline-secondary ms-2">Manual Entry</button>')
+                .insertAfter("#grForm button[type=submit]")
+                .click(setManualMode);
+
+            // Handle PO change
+                $("#poSelect").change(function () {
+                    var poId = $(this).val();
+
+                    // 🔥 ALWAYS sync hidden POId
+                    $("#POHidden").val(poId);
+
+                    if (!poId || !poMap) return;
+
+                    poId = poId.toString();
+                    var po = poMap[poId];
+                    if (!po) return;
+
+
+                // Disable selects in PO mode
+                $("#poSelect").prop("disabled", true).addClass("readonly-select");
+                $("#vendorSelect").prop("disabled", true).addClass("no-edit");
+
+                // Set vendor
+                $("#vendorSelect").val(po.vendorId);
+                $("#VendorHidden").val(po.vendorId);
+
+                // Set DeadlineDate = ConfirmationDate (readonly)
+                if (po.confirmationDate) {
+                    $("#deadlineDate").val(po.confirmationDate);
+                }
+
+                // Clear table
+                $("#grItemsTable tbody").empty();
+                index = 0;
+
+                // Add line items
+                if (po.lineItems && po.lineItems.length > 0) {
+                    po.lineItems.forEach(li => addRow(li.productId, li.quantity));
+                }
+                        // Show clear button when PO selected
+        $("#clearPOBtn").removeClass("d-none");
+
+            });
+
+            // Trigger last selected PO on page load
+            var selectedPO = "@ViewBag.SelectedPO";
+            if (selectedPO && selectedPO !== "" && poMap[selectedPO.toString()]) {
+                $("#poSelect").val(selectedPO.toString()).trigger("change");
+            }
+
+                    $("#clearPOBtn").click(function () {
+
+            // Enable selects
+            $("#poSelect").prop("disabled", false).removeClass("readonly-select").val("");
+            $("#vendorSelect").prop("disabled", false).removeClass("no-edit").val("");
+
+            // Clear hidden values
+            $("#POHidden").val("");
+            $("#VendorHidden").val("");
+
+            // Clear dates
+            $("#deadlineDate").val("");
+
+            // Clear line items
+            $("#grItemsTable tbody").empty();
+            index = 0;
+
+            // Add empty row (manual entry)
+            addRow();
+
+            // Hide clear button again
+            $(this).addClass("d-none");
+        });
+
+        });
+    </script>
+
+
+}
+

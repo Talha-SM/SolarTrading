@@ -1,0 +1,140 @@
+﻿@model SolarTrading.DTOs.LandedCostDTO
+
+@{
+    ViewData["Title"] = "Edit Landed Cost";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <h2 class="fw-semibold text-dark mb-0"><i class="bi bi-pencil-square text-primary me-2"></i> Edit Landed Cost</h2>
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4 py-2" asp-action="Index">Back</a>
+            <button type="submit" form="lcForm" class="btn btn-success px-4 py-2">Update</button>
+        </div>
+    </div>
+
+    <form asp-action="Edit" method="post" id="lcForm">
+        <input type="hidden" asp-for="LandedCostId" />
+
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <!-- GRId -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            Goods Receipt <span class="text-danger">*</span>
+                        </label>
+
+                        <select asp-for="GRId" class="form-select"
+                                asp-items="@(new SelectList(ViewBag.GoodReceipts, "GRId", "ReferenceNo", Model.GRId))">
+                            <option value="">-- Select Goods Receipt --</option>
+                        </select>
+
+                        <span class="text-danger" asp-validation-for="GRId"></span>
+
+                    </div>
+
+                    <!-- Cost Date -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Cost Date<span class="text-danger">*</span></label>
+                        <input asp-for="CostDate" type="date" class="form-control"
+                               value="@Model.CostDate.ToString("yyyy-MM-dd")" />
+                        <span class="text-danger" asp-validation-for="CostDate"></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Line Items -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">Line Items</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered m-0" id="lcItemsTable">
+                    <thead style="background:#f3f0f5;">
+                        <tr class="text-center">
+                            <th style="width:60%">Product</th>
+                            <th style="width:40%">Cost</th>
+                            <th style="width:5%"></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-white">
+                <button type="button" class="btn btn-odoo px-4" id="addItemBtn">
+                    <i class="bi bi-plus-circle me-2"></i>Add Item
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- hidden product dropdown -->
+<select id="hiddenProducts" class="d-none">
+    @foreach (var p in ViewBag.Products ?? new List<tblProductMaster>())
+    {
+        <option value="@p.ProductId">@p.ProductName</option>
+    }
+</select>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(function () {
+            let index = 0;
+
+            function addRow(productId = '', cost = 0) {
+                let opts = $("#hiddenProducts").html();
+                let row = `<tr id="row-${index}">
+                    <td>
+                        <select name="LineItems[${index}].ProductId" class="form-select">${opts}</select>
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" name="LineItems[${index}].Cost" class="form-control cost-input" value="${cost}" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(${index})"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>`;
+                $("#lcItemsTable tbody").append(row);
+                $(`[name="LineItems[${index}].ProductId"]`).val(productId);
+                index++;
+            }
+
+            window.removeRow = function(i) {
+                $(`#row-${i}`).remove();
+            }
+
+            // Pre-populate line items from model
+            @if (Model.LineItems != null && Model.LineItems.Count > 0)
+            {
+                foreach (var li in Model.LineItems)
+                {
+                    <text>
+                        addRow(@li.ProductId, @li.Cost);
+                    </text>
+                }
+            }
+
+            // Bill select change
+            $("#billSelect").change(function() {
+                let selected = this.options[this.selectedIndex];
+                if (!selected.value) return;
+
+                $("#BillHidden").val(selected.value);
+
+                let lineItems = JSON.parse(selected.dataset.lineitems || '[]');
+                $("#lcItemsTable tbody").empty();
+                index = 0;
+                lineItems.forEach(li => addRow(li.ProductId, li.Amount));
+            });
+
+            // Add item button
+            $("#addItemBtn").click(() => addRow());
+        });
+    </script>
+
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+}

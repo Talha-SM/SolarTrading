@@ -1,0 +1,346 @@
+﻿@model SolarTrading.DTOs.RequestForQuotationHeaderDTO
+
+@{
+    ViewData["Title"] = "Create RFQ";
+}
+
+<div class="container-fluid py-4" style="background-color:#f9f9f9; min-height:100vh;">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+
+        <!-- Title -->
+        <h2 class="fw-semibold text-dark mb-0" style="font-size:1.4rem;">
+            Request for Quotation
+        </h2>
+
+        <!-- STATUS FLOW -->
+        <div class="d-flex align-items-center gap-2 po-status">
+            <span class="status-step @(ViewBag.ActiveStep == "RFQ" ? "active" : "")">
+                RFQ
+            </span>
+            <i class="bi bi-chevron-right text-muted"></i>
+            <span class="status-step">
+                Purchase Order
+            </span>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex gap-2">
+            <a class="btn btn-odoo px-4" asp-action="Index">
+                Back
+            </a>
+            <button type="submit" form="rfqForm" class="btn btn-success px-4">
+                Confirm
+            </button>
+        </div>
+
+    </div>
+
+    <form asp-action="Create" method="post" id="rfqForm">
+@*         <div asp-validation-summary="All" class="text-danger mb-3"></div>
+ *@        <!-- HEADER INFO -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Vendor<span class="text-danger">*</span></label>
+                        <select class="form-select" asp-for="VendorId"
+                                asp-items="@(new SelectList(ViewBag.Vendors, "VendorId", "VendorName"))">
+                            <option value="">-- Select Vendor --</option>
+                        </select>
+                        <span asp-validation-for="VendorId" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Order Deadline<span class="text-danger">*</span></label>
+                        <input asp-for="OrderDeadline" type="date" class="form-control" />
+                        <span asp-validation-for="OrderDeadline" class="text-danger"></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- LINE ITEMS -->
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-header bg-light fw-semibold py-3">
+                Line Items
+            </div>
+
+            <div class="card-body p-0">
+                <div id="lineItemError" class="text-danger fw-semibold mb-2"></div>
+                <table class="table table-bordered m-0" id="lineItemsTable">
+                    <thead style="background:#f3f0f5;">
+                        <tr class="text-center">
+                            <th style="width:30%">Product</th>
+                            <th style="width:15%">Quantity</th>
+                            <th style="width:15%">Unit Price</th>
+                            <th style="width:15%">UOM</th>
+                            <th style="width:15%">Amount</th>
+                            <th style="width:10%">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <select class="form-select"
+                                        name="LineItems[0].ProductId">
+                                    <option value="">-- Select Product --</option>
+                                    @foreach (var p in ViewBag.Products)
+                                    {
+                                        <option value="@p.ProductId">@p.ProductName</option>
+                                    }
+                                </select>
+                                <span class="text-danger"
+                                      asp-validation-for="LineItems[0].ProductId"></span>
+                            </td>
+
+                            <td>
+                                <input type="number" class="form-control qty"
+                                       name="LineItems[0].Quantity" />
+                                <span class="text-danger"
+                                      asp-validation-for="LineItems[0].Quantity"></span>
+                            </td>
+
+                            <td>
+                                <input type="number" class="form-control price"
+                                       name="LineItems[0].UnitPrice" />
+                                <span class="text-danger"
+                                      asp-validation-for="LineItems[0].UnitPrice"></span>
+                            </td>
+
+                            <td>
+                                <input type="text" class="form-control text-center"
+                                       name="LineItems[0].UOM"
+                                       value="Pcs" readonly />
+                            </td>
+
+                            <td>
+                                <input type="number" class="form-control amount" readonly />
+                            </td>
+
+                            <td class="text-center">
+                                <button type="button"
+                                        class="btn btn-danger btn-sm remove">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="card-footer bg-white">
+                <button type="button" class="btn btn-odoo px-4" id="addRowBtn">
+                    <i class="bi bi-plus-circle me-2"></i>Add Line
+                </button>
+            </div>
+        </div>
+
+        <!-- TERMS + TOTAL -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Terms & Conditions</label>
+                <textarea asp-for="TermsAndCondition" rows="4" class="form-control"></textarea>
+            </div>
+
+            <div class="col-md-4 text-end">
+                <label class="fw-bold mb-1">Total:</label>
+                <input asp-for="Total" id="grandTotal" class="form-control fw-bold text-end" readonly />
+                <span asp-validation-for="Total" class="text-danger"></span>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<!-- Hidden products -->
+<select id="hiddenProducts" class="d-none">
+    <option value="">-- Select Product --</option>
+    @foreach (var p in ViewBag.Products)
+    {
+        <option value="@p.ProductId">@p.ProductName</option>
+    }
+</select>
+
+@section Styles {
+    <style>
+        .btn-odoo {
+            background-color: #875A7B;
+            color: #fff;
+            border-radius: 8px;
+        }
+
+        .po-status {
+            font-size: 0.85rem;
+        }
+
+        .status-step {
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: #e9ecef;
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+            .status-step.active {
+                background: #875A7B;
+                color: #fff;
+            }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(function () {
+           let rowIndex = 1; // default row already exists
+
+
+        $("#addRowBtn").click(function () {
+            let opts = $("#hiddenProducts").html();
+
+            let row = `
+            <tr>
+                <td>
+                    <select class="form-select"
+                            name="LineItems[${rowIndex}].ProductId">
+                        ${opts}
+                    </select>
+                    <span class="text-danger"
+                          data-valmsg-for="LineItems[${rowIndex}].ProductId"
+                          data-valmsg-replace="true"></span>
+                </td>
+
+                <td>
+                    <input type="number" class="form-control qty"
+                           name="LineItems[${rowIndex}].Quantity" />
+                    <span class="text-danger"
+                          data-valmsg-for="LineItems[${rowIndex}].Quantity"
+                          data-valmsg-replace="true"></span>
+                </td>
+
+                <td>
+                    <input type="number" class="form-control price"
+                           name="LineItems[${rowIndex}].UnitPrice" />
+                    <span class="text-danger"
+                          data-valmsg-for="LineItems[${rowIndex}].UnitPrice"
+                          data-valmsg-replace="true"></span>
+                </td>
+
+                <td>
+                    <input type="text"
+                           class="form-control text-center"
+                           name="LineItems[${rowIndex}].UOM"
+                           value="Pcs" readonly />
+                </td>
+
+                <td>
+                    <input type="number" class="form-control amount" readonly />
+                </td>
+
+                <td class="text-center">
+                    <button type="button"
+                            class="btn btn-danger btn-sm remove">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>`;
+
+            $("#lineItemsTable tbody").append(row);
+
+            // 🔥 THIS LINE FIXES VALIDATION
+            $.validator.unobtrusive.parse("#rfqForm");
+
+            rowIndex++;
+        });
+
+
+            // Calculate amount & total
+            $(document).on("input", ".qty, .price", function () {
+                let row = $(this).closest("tr");
+                let q = parseFloat(row.find(".qty").val()) || 0;
+                let p = parseFloat(row.find(".price").val()) || 0;
+                row.find(".amount").val((q * p).toFixed(2));
+                calcTotal();
+            });
+
+
+            function calcTotal() {
+                let t = 0;
+                $(".amount").each(function () {
+                    t += parseFloat($(this).val()) || 0;
+                });
+                $("#grandTotal").val(t.toFixed(2));
+            }
+                    $(document).on("keypress", ".no-negative", function (e) {
+            if (e.key === '-' || e.key === 'e') {
+                e.preventDefault();
+            }
+        });
+
+        $(document).on("input", ".no-negative", function () {
+            let val = parseFloat($(this).val());
+            if (val < 0 || isNaN(val)) $(this).val('');
+        });
+
+        $("#rfqForm").submit(function (e) {
+            let productIds = [];
+            let duplicate = false;
+
+            $("#lineItemsTable tbody tr").each(function () {
+                let pid = $(this).find("select").val();
+                if (pid === "") return; // ignore empty
+                if (productIds.includes(pid)) {
+                    duplicate = true;
+                    return false; // break loop immediately
+                }
+                productIds.push(pid);
+            });
+
+            if (duplicate) {
+                alert("Each product can only appear once in line items.");
+                e.preventDefault(); // stop form submit
+                return false;       // prevent further execution
+            }
+        });
+
+                $(document).on("change", "select[name$='.ProductId']", function () {
+
+            let row = $(this).closest("tr");
+            let productId = $(this).val();
+            let vendorId = $("#VendorId").val();
+
+            if (!vendorId || !productId) return;
+            
+            $.get("/RequestForQuotation/GetPrice", {
+                vendorId: vendorId,
+                productId: productId
+            }, function (res) {
+                if (res.found) {
+                debugger;
+                    row.find(".price").val(res.unitPrice);
+                    row.find(".qty").val(res.quantity);
+                    row.find(".amount").val(
+                        (res.unitPrice * res.quantity).toFixed(2)
+                    );
+                    calcTotal();
+                }
+            });
+        });
+
+                $("#VendorId").change(function () {
+            // $("#lineItemsTable tbody").empty();
+            $("#grandTotal").val("0.00");
+        });
+
+
+        });
+
+    </script>
+}
